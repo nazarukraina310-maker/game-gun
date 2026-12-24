@@ -413,6 +413,120 @@
             text-shadow: 0 1px 3px #000;
             overflow-wrap: anywhere
         }
+
+        #nick {
+            display: none
+        }
+
+        #menu {
+            padding-top: 64px;
+            padding-bottom: 84px;
+            flex-wrap: nowrap
+        }
+
+        #me {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700
+        }
+
+        #chatOpen {
+            width: auto;
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            min-height: 48px
+        }
+
+        #auth {
+            z-index: 8
+        }
+
+        #im {
+            z-index: 6;
+            justify-content: flex-start
+        }
+
+        .page input {
+            font: 16px Rubik, system-ui, sans-serif;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #7fd8c2;
+            background: #fff;
+            color: #12332f;
+            width: min(280px, 100%);
+            user-select: text;
+            -webkit-user-select: text
+        }
+
+        #tabs {
+            display: flex;
+            gap: 6px;
+            width: min(420px, 100%)
+        }
+
+        #tabs button {
+            flex: 1
+        }
+
+        #view {
+            width: min(420px, 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px
+        }
+
+        .fr {
+            width: 100%;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            text-align: left;
+            background: #ffffff14;
+            color: #eafff5;
+            border: 0;
+            box-shadow: none;
+            text-shadow: none
+        }
+
+        .fr i {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #7b51c9;
+            display: grid;
+            place-items: center;
+            font-style: normal;
+            flex: none
+        }
+
+        .fr small {
+            display: block;
+            font-weight: 400;
+            opacity: .7
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 14px;
+            background: #fff;
+            color: #12332f;
+            align-self: flex-start;
+            text-align: left;
+            overflow-wrap: anywhere
+        }
+
+        .msg.mine {
+            align-self: flex-end;
+            background: #cdb8ff
+        }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -490,12 +604,12 @@
             hr: {n: 'Hrvatski', nick: 'Tvoj nadimak', need: 'Prvo upiši nadimak.', code: c => `Kod tvoje igre: ${c}`, host: 'Igraj s prijateljem (čekaj)', join: 'Pridruži se', ph: 'kod', wait: c => `Daj prijatelju kod ${c}. Čekam…`, search: 'Tražim igru…', nf: 'Nema igre s tim kodom.', no: 'Povezivanje nije uspjelo. Za igru bez registracije oboje otvorite datoteku igre u pregledniku.', left: 'Veza s prijateljem je prekinuta.', fr: (c, h) => `Kod ${c} · prijatelj: zdravlje ${h}`, title: 'Lovac na sluzave kugle', intro: 'Računalo: kreći se tipkama WASD ili strelicama, ciljaj mišem i drži tipku. Mobitel: kreći se strelicama i drži gumb za pucanje (ili povlači prstom po polju). Nadogradnje: gumbi dolje ili tipke 1 i 2.', play: 'Igraj', again: 'Igraj ponovno', pause: 'Pauza', resume: 'Nastavi', hp: 'Zdravlje', dmg: 'Šteta', pts: 'Bodovi', foe: (l, h, d) => `Sluzavci: razina ${l}, zdravlje ${h}, šteta ${d}`, next: n => `Jačaju za ${n} s`, upD: c => `Šteta +5 (bodovi: ${c})`, upH: c => `Zdravlje +25 (bodovi: ${c})`, lost: 'Sluzavci su pobijedili', res: (k, p, b) => `Ubijeno sluzavaca: ${k}. Osvojeni bodovi: ${p}. Rekord: ${b}.`},
             en: {n: 'English', nick: 'Your nickname', need: 'Enter a nickname first.', code: c => `Your game code: ${c}`, host: 'Play with a friend (wait)', join: 'Join', ph: 'code', wait: c => `Give your friend code ${c}. Waiting…`, search: 'Looking for the game…', nf: 'No game with that code.', no: 'Could not connect. To play without signing up, both open the game file in a browser.', left: 'Connection to your friend was lost.', fr: (c, h) => `Code ${c} · friend: health ${h}`, title: 'Slime shooter', intro: 'Computer: move with WASD or arrows, aim with the mouse and hold the button. Phone: move with the arrows and hold the fire button (or drag your finger on the field). Upgrades: buttons below or keys 1 and 2.', play: 'Play', again: 'Play again', pause: 'Pause', resume: 'Resume', hp: 'Health', dmg: 'Damage', pts: 'Points', foe: (l, h, d) => `Slimes: level ${l}, health ${h}, damage ${d}`, next: n => `Stronger in ${n} s`, upD: c => `Damage +5 (points: ${c})`, upH: c => `Health +25 (points: ${c})`, lost: 'The slimes won', res: (k, p, b) => `Slimes killed: ${k}. Points earned: ${p}. Best: ${b}.`}
         };
-        let lang = 'uk'; try {const v = localStorage.getItem('slimeLang'); if (L[v]) lang = v} catch (e) { }
+        let lang = 'en'; try {const v = localStorage.getItem('slimeLang2'); if (L[v]) lang = v} catch (e) { }
         const T = () => L[lang];
         function texts() {
             const t = T(), dead = s && s.hp <= 0; document.documentElement.lang = lang; $('lang').textContent = '🌐 ' + t.n;
             $('title').textContent = dead ? t.lost : t.title; $('text').textContent = dead ? t.res(s.kills, s.score, best) : t.intro;
-            $('start').textContent = dead ? t.again : t.play; $('myCode').textContent = t.code(myCode); $('host').textContent = t.host; $('join').textContent = t.join; $('code').placeholder = t.ph; $('nick').placeholder = t.nick; menuTexts(); $('chatIn').placeholder = {uk: 'Повідомлення…', hr: 'Poruka…', en: 'Message…'}[lang]; $('msg').textContent = msg ? (msg === 'wait' ? t.wait(myCode) : t[msg]) : ''; $('pause').textContent = paused ? t.resume : t.pause; hud()
+            $('start').textContent = dead ? t.again : t.play; $('myCode').textContent = t.code(myCode); $('host').textContent = t.host; $('join').textContent = t.join; $('code').placeholder = t.ph; $('nick').placeholder = t.nick; menuTexts(); window.onLang && onLang(); $('chatIn').placeholder = {uk: 'Повідомлення…', hr: 'Poruka…', en: 'Message…'}[lang]; $('msg').textContent = msg ? (msg === 'wait' ? t.wait(myCode) : t[msg]) : ''; $('pause').textContent = paused ? t.resume : t.pause; hud()
         }
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
@@ -690,7 +804,7 @@
         }
         let paused = false, last = 0;
         function setPause(v) {if (!s || (net && net.on) || s.hp <= 0 || (!run && !paused)) return; paused = v; run = !v; mouse.down = false; fire = false; keys = {}; texts()}
-        $('lang').onclick = () => {const k = Object.keys(L); lang = k[(k.indexOf(lang) + 1) % 3]; try {localStorage.setItem('slimeLang', lang)} catch (e) { } texts(); $('lang').blur()};
+        $('lang').onclick = () => {const k = Object.keys(L); lang = k[(k.indexOf(lang) + 1) % 3]; try {localStorage.setItem('slimeLang2', lang)} catch (e) { } texts(); $('lang').blur()};
         $('pause').onclick = () => setPause(!paused);
         document.addEventListener('visibilitychange', () => {if (document.hidden && run) setPause(true)});
         $('start').onclick = () => {if (!named()) return; audio(); leave(); msg = ''; size(); reset(); run = true; paused = false; texts(); $('over').style.display = 'none'; $('start').blur()};
@@ -763,6 +877,77 @@
         $('host').onclick = () => connect(myCode, true);
         $('join').onclick = () => {const v = $('code').value.trim(); if (/^\d{4}$/.test(v)) connect(+v, false); else say('nf')};
         size(); reset(); texts(); draw(); requestAnimationFrame(loop);
+    </script>
+    <div id="auth" class="page" hidden>
+        <h2 id="auT"></h2><input id="auN" maxlength="12" autocomplete="username"><input id="auP" type="password"
+            autocomplete="current-password">
+        <p id="auE" role="status"></p><button id="auGo"></button><button id="auSw"></button>
+        <p id="auW"></p>
+    </div>
+    <div id="im" class="page" hidden>
+        <div id="tabs"><button id="tMenu"></button><button id="tFr"></button><button id="tNew"></button></div>
+        <div id="view"></div>
+    </div>
+    <script>
+        const A = {
+            en: {make: 'Create account', login: 'Log in', nick: 'Nickname', pass: 'Password', warn: 'The account is saved only on this device. Don’t use a real password.', bad: 'Nickname: 2–12 characters, password: at least 4.', taken: 'This account already exists on this device.', wrong: 'Wrong nickname or password.', out: 'Log out', chat: 'Chat', menu: 'Menu', fr: 'Friends', neu: 'New contact', add: 'Add', none: 'No contacts yet.', on: 'online', off: 'offline', send: 'Send', msg: 'Message…', isOff: 'Your friend is offline. Messages only arrive while you are both online.'},
+            uk: {make: 'Створити акаунт', login: 'Увійти', nick: 'Нік', pass: 'Пароль', warn: 'Акаунт зберігається лише на цьому пристрої. Не використовуй справжній пароль.', bad: 'Нік: 2–12 символів, пароль: щонайменше 4.', taken: 'Такий акаунт уже є на цьому пристрої.', wrong: 'Неправильний нік або пароль.', out: 'Вийти', chat: 'Чат', menu: 'Меню', fr: 'Друзі', neu: 'Новий контакт', add: 'Додати', none: 'Контактів ще немає.', on: 'у мережі', off: 'не в мережі', send: 'Надіслати', msg: 'Повідомлення…', isOff: 'Друг не в мережі. Повідомлення доходять, лише коли ви обоє онлайн.'},
+            hr: {make: 'Stvori račun', login: 'Prijavi se', nick: 'Nadimak', pass: 'Lozinka', warn: 'Račun se sprema samo na ovom uređaju. Nemoj koristiti pravu lozinku.', bad: 'Nadimak: 2–12 znakova, lozinka: barem 4.', taken: 'Taj račun već postoji na ovom uređaju.', wrong: 'Pogrešan nadimak ili lozinka.', out: 'Odjava', chat: 'Chat', menu: 'Izbornik', fr: 'Prijatelji', neu: 'Novi kontakt', add: 'Dodaj', none: 'Još nema kontakata.', on: 'na mreži', off: 'nije na mreži', send: 'Pošalji', msg: 'Poruka…', isOff: 'Prijatelj nije na mreži. Poruke stižu samo dok ste oboje na mreži.'}
+        };
+        const load = (k, d) => {try {return JSON.parse(localStorage.getItem(k)) || d} catch (e) {return d} }, store = (k, v) => {try {localStorage.setItem(k, JSON.stringify(v))} catch (e) { } };
+        let accs = load('slimeAcc', {}), me = load('slimeMe', null), book = {}, making = !Object.keys(accs).length, tab = 'fr', open = null, lobbyR = null, up = null, conns = {}, out = [], seen = new Set();
+        const t = () => A[lang], key = n => n.trim().toLowerCase(), uid = n => 'slimeshooter-u-' + [...key(n)].map(c => c.codePointAt(0).toString(16)).join('-');
+        const el = (tag, text, cls) => {const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e};
+        const bar = el('div'); bar.id = 'me'; const who = el('span'), outB = el('button'); bar.append(who, outB); const chatB = el('button'); chatB.id = 'chatOpen'; $('menu').append(bar, chatB);
+        async function hash(v) {try {const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); return [...new Uint8Array(b)].join('.')} catch (e) {let n = 2166136261; for (const c of v) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return '' + n} }
+        const saveBook = () => store('slimeC:' + me, book);
+        function contact(n) {const k = key(n); if (!Object.hasOwn(book, k)) book[k] = {n: n.trim(), m: []}; return book[k]}
+        function online(k) {return lobbyR ? lobbyR.peers().some(p => !p.sameTab && key(String(p.presence.n || '')) === k) : !!(conns[k] && conns[k].open)}
+        function got(from, id, text) {from = String(from || '').trim().slice(0, 12); if (from.length < 2 || seen.has(id)) return; seen.add(id); const c = contact(from); c.m.push([0, String(text).slice(0, 200)]); c.m = c.m.slice(-50); saveBook(); sfx(700, 900, .1, 'sine', .12); render()}
+        function dial(k) {if (!up || up.disconnected || (conns[k] && conns[k].open)) return; const c = up.connect(uid(book[k].n)); if (!c) return; conns[k] = c; c.on('open', render); c.on('close', render); c.on('data', d => d && got(d.from, d.id, d.text))}
+        async function online_start() {
+            await roomReady; const mine = me;
+            if (roomApi) {
+                try {
+                    const r = await roomApi.join('slime-chat'); if (me !== mine) return; lobbyR = r; r.presence({n: accs[me].n, o: []}).catch(() => { });
+                    r.onPeers(() => {for (const p of r.peers()) if (!p.sameTab && Array.isArray(p.presence.o)) for (const m of p.presence.o) if (m && key(String(m[1])) === me) got(p.presence.n, String(m[0]), m[2]); render()})
+                } catch (e) { }
+            }
+            else if (window.Peer) {up = new Peer(uid(me)); up.on('error', () => { }); up.on('connection', c => c.on('data', d => d && got(d.from, d.id, d.text)))}
+        }
+        function dm(k, text) {
+            if (!online(k)) return false; const id = me + Date.now();
+            if (lobbyR) {out = [...out, [id, k, text]].slice(-5); lobbyR.presence({o: out}).catch(() => { })} else conns[k].send({from: accs[me].n, id, text});
+            book[k].m.push([1, text]); book[k].m = book[k].m.slice(-50); saveBook(); return true
+        }
+        let note = '';
+        function render() {
+            if ($('im').hidden) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = '';
+            $('tMenu').textContent = T_.menu; $('tFr').textContent = T_.fr; $('tNew').textContent = T_.neu; let inp = null;
+            if (tab === 'new') {inp = el('input'); inp.placeholder = T_.nick; inp.maxLength = 12; const b = el('button', T_.add); b.onclick = () => {const n = inp.value.trim(); if (n.length < 2 || key(n) === me) return; contact(n); saveBook(); dial(key(n)); tab = 'fr'; render()}; v.append(inp, b)}
+            else if (open) {
+                const c = book[open]; v.append(el('b', c.n + ' · ' + (online(open) ? T_.on : T_.off))); for (const [m, x_] of c.m) v.append(el('div', x_, m ? 'msg mine' : 'msg'));
+                inp = el('input'); inp.placeholder = T_.msg; inp.maxLength = 200; const b = el('button', T_.send), go = () => {const x_ = inp.value.trim(); if (!x_) return; if (dm(open, x_)) {note = ''; inp.value = ''} else note = T_.isOff; render()}; b.onclick = go; inp.onkeydown = e => {if (e.key === 'Enter') go()}; v.append(el('p', note), inp, b); setTimeout(() => b.scrollIntoView({block: 'end'}))
+            }
+            else {const ks = Object.keys(book); if (!ks.length) v.append(el('p', T_.none)); for (const k of ks) {const c = book[k], b = el('button', '', 'fr'), s_ = el('span', c.n), last = c.m[c.m.length - 1]; s_.append(el('small', (online(k) ? '🟢 ' + T_.on : T_.off) + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(el('i', c.n[0].toUpperCase()), s_); b.onclick = () => {open = k; note = ''; dial(k); render()}; v.append(b)} }
+            if (inp) {inp.value = typed; if (had) inp.focus()}
+        }
+        function onLang() {const T_ = t(); $('auT').textContent = making ? T_.make : T_.login; $('auGo').textContent = making ? T_.make : T_.login; $('auSw').textContent = making ? T_.login : T_.make; $('auN').placeholder = T_.nick; $('auP').placeholder = T_.pass; $('auW').textContent = T_.warn; outB.textContent = T_.out; chatB.textContent = '💬 ' + T_.chat; render()}
+        function enter() {const n = accs[me].n; who.textContent = '👤 ' + n; $('nick').value = n; book = load('slimeC:' + me, {}); $('auth').hidden = true; online_start()}
+        $('auSw').onclick = () => {making = !making; $('auE').textContent = ''; onLang()};
+        $('auGo').onclick = async () => {
+            const n = $('auN').value.trim(), pw = $('auP').value, k = key(n); if (n.length < 2 || pw.length < 4) return $('auE').textContent = t().bad;
+            const d = await hash(k + ':' + pw); if (making) {if (Object.hasOwn(accs, k)) return $('auE').textContent = t().taken; accs[k] = {n, h: d}; store('slimeAcc', accs)} else if (!Object.hasOwn(accs, k) || accs[k].h !== d) return $('auE').textContent = t().wrong;
+            me = k; store('slimeMe', me); $('auP').value = ''; $('auE').textContent = ''; enter()
+        };
+        outB.onclick = () => {store('slimeMe', null); location.reload()};
+        chatB.onclick = () => {$('menu').hidden = true; $('im').hidden = false; tab = 'fr'; open = null; render()};
+        $('tMenu').onclick = () => {$('im').hidden = true; $('menu').hidden = false};
+        $('tFr').onclick = () => {tab = 'fr'; open = null; render()};
+        $('tNew').onclick = () => {tab = 'new'; open = null; render()};
+        setInterval(() => {if (up) for (const k in book) dial(k)}, 6000);
+        if (me && Object.hasOwn(accs, me)) enter(); else {me = null; $('auth').hidden = false}
+        onLang();
     </script>
 </body>
 
