@@ -512,6 +512,101 @@
             opacity: .7
         }
 
+        #im.talk {
+            padding: 0;
+            gap: 0;
+            background: #171426
+        }
+
+        #im.talk #view {
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            gap: 0
+        }
+
+        .vh {
+            width: 100%;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 10px;
+            background: #665cac;
+            color: #fff;
+            text-align: left;
+            font-weight: 700
+        }
+
+        .vh i {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #cdb8ff;
+            color: #2b2150;
+            display: grid;
+            place-items: center;
+            font-style: normal;
+            flex: none
+        }
+
+        .vh small {
+            display: block;
+            font-weight: 400;
+            opacity: .85
+        }
+
+        .vh button,
+        .vf button {
+            background: #7d6fd0;
+            color: #fff;
+            border: 0;
+            box-shadow: none;
+            text-shadow: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            flex: none;
+            font-size: 20px
+        }
+
+        .vl {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px
+        }
+
+        .msg small {
+            display: block;
+            font-size: 11px;
+            opacity: .6;
+            text-align: right
+        }
+
+        .vn {
+            font-size: 13px;
+            padding: 0 12px
+        }
+
+        .vf {
+            width: 100%;
+            display: flex;
+            gap: 8px;
+            padding: 8px
+        }
+
+        .vf input {
+            flex: 1;
+            min-width: 0;
+            width: auto;
+            border-radius: 22px
+        }
+
         .msg {
             max-width: 80%;
             padding: 8px 12px;
@@ -903,7 +998,7 @@
         const saveBook = () => store('slimeC:' + me, book);
         function contact(n) {const k = key(n); if (!Object.hasOwn(book, k)) book[k] = {n: n.trim(), m: []}; return book[k]}
         function online(k) {return lobbyR ? lobbyR.peers().some(p => !p.sameTab && key(String(p.presence.n || '')) === k) : !!(conns[k] && conns[k].open)}
-        function got(from, id, text) {from = String(from || '').trim().slice(0, 12); if (from.length < 2 || seen.has(id)) return; seen.add(id); const c = contact(from); c.m.push([0, String(text).slice(0, 200)]); c.m = c.m.slice(-50); saveBook(); sfx(700, 900, .1, 'sine', .12); render()}
+        function got(from, id, text) {from = String(from || '').trim().slice(0, 12); if (from.length < 2 || seen.has(id)) return; seen.add(id); const c = contact(from); c.m.push([0, String(text).slice(0, 200), Date.now()]); if (open !== key(from) || $('im').hidden) c.u = (c.u || 0) + 1; c.m = c.m.slice(-50); saveBook(); sfx(700, 900, .1, 'sine', .12); render()}
         function dial(k) {if (!up || up.disconnected || (conns[k] && conns[k].open)) return; const c = up.connect(uid(book[k].n)); if (!c) return; conns[k] = c; c.on('open', render); c.on('close', render); c.on('data', d => d && got(d.from, d.id, d.text))}
         async function online_start() {
             await roomReady; const mine = me;
@@ -918,18 +1013,32 @@
         function dm(k, text) {
             if (!online(k)) return false; const id = me + Date.now();
             if (lobbyR) {out = [...out, [id, k, text]].slice(-5); lobbyR.presence({o: out}).catch(() => { })} else conns[k].send({from: accs[me].n, id, text});
-            book[k].m.push([1, text]); book[k].m = book[k].m.slice(-50); saveBook(); return true
+            book[k].m.push([1, text, Date.now()]); book[k].m = book[k].m.slice(-50); saveBook(); return true
         }
-        let note = '';
+        let note = '', found = null, asked = 0;
+        function search(value) {
+            const n = value.trim().slice(0, 12), q = key(n), id = ++asked; if (q.length < 2) return;
+            if (lobbyR) {const all = new Map(); for (const p of lobbyR.peers()) {const m = String(p.presence.n || '').trim().slice(0, 12); if (!p.sameTab && m.length > 1 && key(m) !== me && key(m).includes(q)) all.set(key(m), m)} found = [...all.values()]; return render()}
+            if (q === me || !up || !up.open) {found = []; return render()}
+            found = 'wait'; render(); const c = up.connect(uid(n)); let ok = false;
+            c.on('open', () => {ok = true; conns[q] = c; c.on('close', render); c.on('data', d => d && got(d.from, d.id, d.text)); if (id === asked) {found = [n]; render()} });
+            setTimeout(() => {if (!ok && id === asked) {found = []; c.close(); render()} }, 6000)
+        }
         function render() {
-            if ($('im').hidden) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = '';
+            if ($('im').hidden) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = ''; $('tabs').style.display = open ? 'none' : ''; $('im').classList.toggle('talk', !!open);
             $('tMenu').textContent = T_.menu; $('tFr').textContent = T_.fr; $('tNew').textContent = T_.neu; let inp = null;
-            if (tab === 'new') {inp = el('input'); inp.placeholder = T_.nick; inp.maxLength = 12; const b = el('button', T_.add); b.onclick = () => {const n = inp.value.trim(); if (n.length < 2 || key(n) === me) return; contact(n); saveBook(); dial(key(n)); tab = 'fr'; render()}; v.append(inp, b)}
-            else if (open) {
-                const c = book[open]; v.append(el('b', c.n + ' · ' + (online(open) ? T_.on : T_.off))); for (const [m, x_] of c.m) v.append(el('div', x_, m ? 'msg mine' : 'msg'));
-                inp = el('input'); inp.placeholder = T_.msg; inp.maxLength = 200; const b = el('button', T_.send), go = () => {const x_ = inp.value.trim(); if (!x_) return; if (dm(open, x_)) {note = ''; inp.value = ''} else note = T_.isOff; render()}; b.onclick = go; inp.onkeydown = e => {if (e.key === 'Enter') go()}; v.append(el('p', note), inp, b); setTimeout(() => b.scrollIntoView({block: 'end'}))
+            if (tab === 'new') {
+                const S = {en: ['Search', 'Searching…', 'No user found. They must be online.'], uk: ['Шукати', 'Шукаю…', 'Користувача не знайдено. Він має бути в мережі.'], hr: ['Traži', 'Tražim…', 'Korisnik nije pronađen. Mora biti na mreži.']}[lang];
+                inp = el('input'); inp.placeholder = T_.nick; inp.maxLength = 12; const b = el('button', '🔍 ' + S[0]); b.onclick = () => search(inp.value); inp.onkeydown = e => {if (e.key === 'Enter') search(inp.value)}; v.append(inp, b);
+                if (found === 'wait') v.append(el('p', S[1])); else if (found && !found.length) v.append(el('p', S[2])); else for (const n of found || []) {const r = el('button', '', 'fr'); r.append(el('i', n[0].toUpperCase()), el('span', n + ' · ' + (Object.hasOwn(book, key(n)) ? '✔' : '+ ' + T_.add))); r.onclick = () => {contact(n); saveBook(); tab = 'fr'; render()}; v.append(r)}
             }
-            else {const ks = Object.keys(book); if (!ks.length) v.append(el('p', T_.none)); for (const k of ks) {const c = book[k], b = el('button', '', 'fr'), s_ = el('span', c.n), last = c.m[c.m.length - 1]; s_.append(el('small', (online(k) ? '🟢 ' + T_.on : T_.off) + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(el('i', c.n[0].toUpperCase()), s_); b.onclick = () => {open = k; note = ''; dial(k); render()}; v.append(b)} }
+            else if (open) {
+                const c = book[open]; if (c.u) {c.u = 0; saveBook()}
+                const head = el('div', '', 'vh'), back = el('button', '←'), nm = el('span', c.n); back.setAttribute('aria-label', T_.fr); back.onclick = () => {open = null; note = ''; render()}; nm.append(el('small', online(open) ? T_.on : T_.off)); head.append(back, el('i', c.n[0].toUpperCase()), nm);
+                const list = el('div', '', 'vl'); for (const [m, x_, at] of c.m) {const bub = el('div', x_, m ? 'msg mine' : 'msg'); if (at) bub.append(el('small', new Date(at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (m ? ' ✓' : ''))); list.append(bub)}
+                inp = el('input'); inp.placeholder = T_.msg; inp.maxLength = 200; const b = el('button', '➤'), go = () => {const x_ = inp.value.trim(); if (!x_) return; if (dm(open, x_)) {note = ''; inp.value = ''} else note = T_.isOff; render()}; b.setAttribute('aria-label', T_.send); b.onclick = go; inp.onkeydown = e => {if (e.key === 'Enter') go()}; const foot = el('div', '', 'vf'); foot.append(inp, b); v.append(head, list, el('div', note, 'vn'), foot); setTimeout(() => list.scrollTop = list.scrollHeight)
+            }
+            else {const ks = Object.keys(book); if (!ks.length) v.append(el('p', T_.none)); for (const k of ks) {const c = book[k], b = el('button', '', 'fr'), s_ = el('span', c.n + (c.u ? ' 🔴 ' + c.u : '')), last = c.m[c.m.length - 1]; s_.append(el('small', (online(k) ? '🟢 ' + T_.on : T_.off) + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(el('i', c.n[0].toUpperCase()), s_); b.onclick = () => {open = k; note = ''; dial(k); render()}; v.append(b)} }
             if (inp) {inp.value = typed; if (had) inp.focus()}
         }
         function onLang() {const T_ = t(); $('auT').textContent = making ? T_.make : T_.login; $('auGo').textContent = making ? T_.make : T_.login; $('auSw').textContent = making ? T_.login : T_.make; $('auN').placeholder = T_.nick; $('auP').placeholder = T_.pass; $('auW').textContent = T_.warn; outB.textContent = T_.out; chatB.textContent = '💬 ' + T_.chat; render()}
@@ -944,7 +1053,7 @@
         chatB.onclick = () => {$('menu').hidden = true; $('im').hidden = false; tab = 'fr'; open = null; render()};
         $('tMenu').onclick = () => {$('im').hidden = true; $('menu').hidden = false};
         $('tFr').onclick = () => {tab = 'fr'; open = null; render()};
-        $('tNew').onclick = () => {tab = 'new'; open = null; render()};
+        $('tNew').onclick = () => {tab = 'new'; open = null; found = null; asked++; render()};
         setInterval(() => {if (up) for (const k in book) dial(k)}, 6000);
         if (me && Object.hasOwn(accs, me)) enter(); else {me = null; $('auth').hidden = false}
         onLang();
