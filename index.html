@@ -973,8 +973,18 @@
         let W, H, s, run = false, keys = {}, mouse = {x: 0, y: 0, down: false}, touch = null, best = 0;
         try {best = +localStorage.getItem('slimeBest') || 0} catch (e) { }
         const BONUS = [[0, 0, 1, ''], [3, 0, 1, 'sword+3'], [0, 30, 1, 'heart+30'], [0, 0, 1.25, 'boot+25%'], [6, 60, 1, 'sword+6 heart+60'], [0, 0, 1.4, 'boot+40%'], [10, 0, 1, 'sword+10'], [0, 120, 1, 'heart+120'], [8, 100, 1, 'sword+8 heart+100'], [14, 150, 1.3, 'sword+14 heart+150 boot+30%']];
+        const WEAPONS = [{p: 0, cd: .25, m: 1, n: 1, v: 480, len: 20, c: '#17191a'}, {p: 10, cd: .12, m: .7, n: 1, v: 520, len: 24, c: '#3a4a5a'}, {p: 25, cd: .55, m: .8, n: 5, v: 460, len: 24, c: '#6b4a2b'}, {p: 40, cd: .8, m: 4, n: 1, v: 950, len: 36, c: '#24402a'}, {p: 70, cd: .08, m: .8, n: 1, v: 620, len: 30, c: '#8a2020'}];
+        const WN = {en: ['Weapons', 'Pistol', 'SMG', 'Shotgun', 'Sniper rifle', 'Minigun'], uk: ['Зброя', 'Пістолет', 'Автомат', 'Дробовик', 'Снайперка', 'Мініган'], hr: ['Oružje', 'Pištolj', 'Automat', 'Sačmarica', 'Snajper', 'Minigun']};
+        function weaponList(t) {
+            const h_ = document.createElement('h2'); h_.textContent = WN[lang][0]; $('skL').append(h_); WEAPONS.forEach((w, i) => {
+                const b = document.createElement('button'), nm = document.createElement('div'), st = document.createElement('span'), mine = bank.ow.includes(i);
+                nm.textContent = WN[lang][i + 1] + ' · ×' + w.m + (w.n > 1 ? '×' + w.n : '') + ' · ' + (1 / w.cd).toFixed(1) + '/s'; st.textContent = bank.w === i ? '✔ ' + t[5] : mine ? t[6] : w.p; if (!mine) st.className = 'ic money'; b.disabled = !mine && bank.d < w.p; b.append(nm, st);
+                b.onclick = () => {if (!mine) {bank.d -= w.p; bank.ow.push(i)} bank.w = i; keep(); menuTexts(); hud()}; $('skL').append(b)
+            })
+        }
         const SKINS = [['#56633c', '#8a9560', '#333a20', 0], ['#a8321f', '#ff9a5c', '#5c1008', 5], ['#1f6fa8', '#7fd8ff', '#0b2f55', 10], ['#2a2533', '#6d5f8a', '#09070d', 20], ['#c99a17', '#fff0a0', '#6e4d00', 35], ['#22252b', '#59606d', '#050608', 45], ['#4fc3e8', '#e6fbff', '#14668a', 55], ['#3f8f2f', '#b5ef7a', '#173d0f', 65], ['#8b98a5', '#f2f6fa', '#3a444e', 80], ['#d12f9e', '#ffe45c', '#3b21b5', 100]];
         let bank = {d: 0, n: 0, own: [0], sk: 0}; try {const v = JSON.parse(localStorage.getItem('slimeBank')); if (v && Array.isArray(v.own) && SKINS[v.sk]) bank = v} catch (e) { }
+        bank.w = WEAPONS[bank.w] ? bank.w : 0; bank.ow = Array.isArray(bank.ow) ? bank.ow : [0];
         const keep = () => {try {localStorage.setItem('slimeBank', JSON.stringify(bank))} catch (e) { } };
         function addKill() {s.myK++; if (++bank.n >= 3) {bank.n = 0; bank.d++} keep()}
         const M = {uk: ['Грати', 'Мова', 'Скіни', 'Меню', '1 долар за кожних 3 вбитих слаймів', 'Обрано', 'Вибрати', ['Солдат', 'Вогонь', 'Океан', 'Тінь', 'Золото', 'Ніндзя', 'Лід', 'Ліс', 'Робот', 'Легенда']], hr: ['Igraj', 'Jezik', 'Skinovi', 'Izbornik', '1 dolar za svaka 3 ubijena sluzavca', 'Odabrano', 'Odaberi', ['Vojnik', 'Vatra', 'Ocean', 'Sjena', 'Zlato', 'Nindža', 'Led', 'Šuma', 'Robot', 'Legenda']], en: ['Play', 'Language', 'Skins', 'Menu', '1 dollar for every 3 slimes killed', 'Selected', 'Select', ['Soldier', 'Fire', 'Ocean', 'Shadow', 'Gold', 'Ninja', 'Ice', 'Forest', 'Robot', 'Legend']]};
@@ -984,7 +994,7 @@
             $('skL').textContent = ''; SKINS.forEach((k, i) => {
                 const b = document.createElement('button'), dot = document.createElement('i'), st = document.createElement('span'), mine = bank.own.includes(i); dot.style.background = `radial-gradient(circle at 35% 30%,${k[1]},${k[0]},${k[2]})`; st.textContent = bank.sk === i ? '✔ ' + t[5] : mine ? t[6] : '💵 ' + k[3]; b.disabled = !mine && bank.d < k[3]; const nm = document.createElement('div'); nm.append(t[7][i]); for (const w of BONUS[i][3].split(' ').filter(Boolean)) {const m = w.match(/^([a-z]+)(.*)$/), ic = document.createElement('em'); ic.className = 'ic ' + m[1]; ic.textContent = m[2]; nm.append(' ', ic)}
                 if (bank.sk !== i && !mine) {st.className = 'ic money'; st.textContent = k[3]} b.append(dot, nm, st); b.onclick = () => {if (!mine) {bank.d -= k[3]; bank.own.push(i)} bank.sk = i; keep(); menuTexts(); hud()}; $('skL').append(b)
-            })
+            }); weaponList(t)
         }
         const L = {
             uk: {n: 'Українська', nick: 'Твій нікнейм', need: 'Спочатку впиши нікнейм.', code: c => `Твій код гри: ${c}`, host: 'Грати з другом (чекати)', join: 'Приєднатися', ph: 'код', wait: c => `Дай другу код ${c}. Чекаю…`, search: 'Шукаю гру…', nf: 'Гру з таким кодом не знайдено.', no: 'Не вдалося з’єднатися. Для гри без реєстрації відкрийте обоє файл гри в браузері.', left: 'З’єднання з другом втрачено.', fr: (c, h) => `Код ${c} · друг: здоров’я ${h}`, title: 'Стрілець по слаймах', intro: 'Комп’ютер: рух WASD або стрілки, цілься мишкою і затисни кнопку. Телефон: рухайся стрілками й тримай кнопку вогню (або веди пальцем по полю). Прокачка: кнопки внизу або клавіші 1 і 2.', play: 'Грати', again: 'Грати знову', pause: 'Пауза', resume: 'Далі', hp: 'Здоров’я', dmg: 'Урон', pts: 'Бали', foe: (l, h, d) => `Слайми: рівень ${l}, здоров’я ${h}, урон ${d}`, next: n => `Сильнішають через ${n} с`, upD: c => `Урон +5 (балів: ${c})`, upH: c => `Здоров’я +25 (балів: ${c})`, lost: 'Слайми перемогли', res: (k, p, b) => `Вбито слаймів: ${k}. Набрано балів: ${p}. Рекорд: ${b}.`},
@@ -1000,7 +1010,7 @@
         }
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
-        const LO = -700, HI = 2300, SZ = 3000, DIR = 'slimeshooter-directory-v1'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
+        const LO = -1700, HI = 3300, SZ = 5000, DIR = 'slimeshooter-directory-v1'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
         function size() {const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; VW = r.width; VH = r.height; W = H = 1600; x.setTransform(d, 0, 0, d, 0, 0)}
         function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= SZ ? LO + (SZ - view) / 2 : Math.max(LO, Math.min(HI - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
         const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], COL = ['#ff5a3c', '#4dff88'];
@@ -1039,13 +1049,14 @@
             if (D.who) {x.strokeStyle = '#7fe7ff'; x.lineWidth = 4; x.beginPath(); x.arc(a, b, 66, 0, 7); x.stroke()}
             x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText((closed ? '🔒 ' + Math.ceil(D.cd - s.t) : '🏠 ' + Math.ceil(D.left)) + ' s', a, b + 80)
         }
+        const TOMBS = Array.from({length: 6}, () => [0, 0]);
         function scatter() {
-            const got = []; for (let i = 0; i <= SPOTS.length; i++) {let a, b, n = 0; do {a = LO + 130 + Math.random() * (SZ - 260); b = LO + 130 + Math.random() * (SZ - 260)} while ((a > 450 && a < 1150 && b > 450 && b < 1150 || got.some(q => Math.hypot(q[0] - a, q[1] - b) < 260)) && ++n < 300); got.push([Math.round(a), Math.round(b)])}
-            SPOTS.forEach((q, i) => {q[0] = got[i][0]; q[1] = got[i][1]}); return got[SPOTS.length]
+            const got = []; for (let i = 0; i <= SPOTS.length + TOMBS.length; i++) {let a, b, n = 0; do {a = LO + 130 + Math.random() * (SZ - 260); b = LO + 130 + Math.random() * (SZ - 260)} while ((a > 450 && a < 1150 && b > 450 && b < 1150 || got.some(q => Math.hypot(q[0] - a, q[1] - b) < 260)) && ++n < 300); got.push([Math.round(a), Math.round(b)])}
+            SPOTS.forEach((q, i) => {q[0] = got[i][0]; q[1] = got[i][1]}); TOMBS.forEach((q, i) => {q[0] = got[SPOTS.length + 1 + i][0]; q[1] = got[SPOTS.length + 1 + i][1]}); return got[SPOTS.length]
         }
         const EV = {en: ['The MEGA SLIME is coming!', 'A portal opened in the fortress!', 'Welcome to hell!', 'The sea dimension!'], uk: ['Іде МЕГАСЛАЙМ!', 'У фортеці відкрився портал!', 'Ласкаво просимо в пекло!', 'Морський вимір!'], hr: ['Dolazi MEGA SLUZAVAC!', 'U tvrđavi se otvorio portal!', 'Dobro došli u pakao!', 'Morska dimenzija!']};
         const news = i => {line('👹', EV[lang][i]); sfx(i === 1 ? 300 : 200, i === 1 ? 900 : 40, .8, 'sawtooth', .25)};
-        function toHell() {s.hell++; s.boss = 0; s.next = s.lvl + 20; s.b = []; s.sl = []; s.splat = []; s.x = W / 2 + (net && !net.host ? 40 : -40); s.y = H / 2 + 130; if (s.f) {s.f.x = W / 2 + 40; s.f.y = H / 2 + 130} news(1 + s.hell)}
+        function toHell() {s.hell++; s.woke = 0; s.boss = 0; s.next = s.lvl + 20; s.b = []; s.sl = []; s.splat = []; s.x = W / 2 + (net && !net.host ? 40 : -40); s.y = H / 2 + 130; if (s.f) {s.f.x = W / 2 + 40; s.f.y = H / 2 + 130} news(1 + s.hell)}
         function sea() {
             x.fillStyle = '#38b6e8a8'; x.fillRect(LO, LO, SZ, SZ);
             x.lineCap = 'round'; for (const d of decor.slice(200, 290)) {
@@ -1055,8 +1066,15 @@
             x.strokeStyle = '#ffffffcc'; x.lineWidth = 1.5; for (let i = 0; i < 40; i++) {x.beginPath(); x.arc(CX + (i * 137 + Math.sin(s.t * 2 + i) * 14) % VW, CY + VH - (i * 71 + s.t * (25 + i % 4 * 10)) % VH, 2 + i % 4, 0, 7); x.stroke()}
         }
         function portal() {if (s.boss !== 2 || s.hell > 1) return; x.save(); x.translate(800, 800); x.shadowColor = '#b44dff'; x.shadowBlur = 30; oval(0, 0, 38, 50, '#4b1578'); for (let i = 0; i < 5; i++) {x.strokeStyle = i % 2 ? '#ff5a3c' : '#d79bff'; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 34 - i * 6, 45 - i * 8, 0, s.t * 3 + i, s.t * 3 + i + 4.5); x.stroke()} x.restore()}
+        function tombs() {
+            TOMBS.forEach(([a, b], i) => {
+                const up = s.woke >> i & 1; oval(a + 8, b + 22, 62, 24, '#0005'); oval(a, b + 14, 58, 26, '#6b6f76'); x.fillStyle = '#484c55'; x.fillRect(a - 24, b - 20, 48, 40);
+                x.fillStyle = up ? '#120816' : '#8d929b'; x.fillRect(a - 20, b - 16, 40, 32); if (up) {x.fillStyle = '#8d929b'; x.fillRect(a + 18, b - 4, 38, 20)} else {x.fillStyle = '#9aa0a8'; x.fillRect(a - 8, b - 62, 16, 44); x.fillRect(a - 22, b - 50, 44, 14)}
+                x.font = '700 16px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(up ? '💀' : '💤 BOSS', a, b + 54)
+            })
+        }
         function structures() {
-            SPOTS.forEach(([a, b, k], i) => {
+            tombs(); SPOTS.forEach(([a, b, k], i) => {
                 const wait = (s.cd[i] || 0) - s.t, on = wait <= 0;
                 oval(a + 6, b + 18, 44, 18, '#0007'); oval(a, b + 12, 40, 18, '#4e534c'); oval(a, b + 6, 34, 15, '#7b8076');
                 for (const d of [-28, 28]) {x.fillStyle = '#62675f'; x.fillRect(a + d - 6, b - 26, 12, 36); oval(a + d, b - 26, 7, 4, '#9aa093')}
@@ -1075,6 +1093,7 @@
             x.save(); x.beginPath(); x.rect(ox, oy, m, m); x.clip(); x.drawImage(mapImg, ox, oy, m, m); if (s.hell === 2) {x.fillStyle = '#38b6e8b0'; x.fillRect(ox, oy, m, m)} if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(ox, oy, m, m); x.globalCompositeOperation = 'source-over'} if (s.boss === 2 && s.hell < 2) circle(ox + (800 - LO) * k, oy + (800 - LO) * k, 5, '#b44dff');
             x.strokeStyle = '#e8ffd012'; x.lineWidth = 1; for (let i = 1; i < 4; i++) {x.beginPath(); x.moveTo(ox + m * i / 4, oy); x.lineTo(ox + m * i / 4, oy + m); x.moveTo(ox, oy + m * i / 4); x.lineTo(ox + m, oy + m * i / 4); x.stroke()}
             ox -= LO * k; oy -= LO * k; x.strokeStyle = '#555'; x.lineWidth = 2; for (const [a, b, w, hh] of WALLS) x.strokeRect(ox + a * k, oy + b * k, w * k, hh * k); x.fillStyle = s.gate.hp > 0 ? '#8a5a2b' : '#e8475f'; x.fillRect(ox + 750 * k, oy + 610 * k - 1, 100 * k, 3);
+            TOMBS.forEach(([a, b], i) => {circle(ox + a * k, oy + b * k, 4, s.woke >> i & 1 ? '#555' : '#8b3fd1')});
             SPOTS.forEach(([a, b, t], i) => {const px = ox + a * k, py = oy + b * k; x.fillStyle = (s.cd[i] || 0) <= s.t ? COL[t] : '#777'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(px, py - 5); x.lineTo(px + 4, py); x.lineTo(px, py + 5); x.lineTo(px - 4, py); x.closePath(); x.fill(); x.stroke()});
             x.font = '12px sans-serif'; x.textAlign = 'center'; x.fillText('🏠', ox + s.dp[0] * k, oy + s.dp[1] * k + 4);
             for (const e of s.sl) {circle(ox + e.x * k, oy + e.y * k, 2.5, '#200a'); circle(ox + e.x * k, oy + e.y * k, 1.7, `hsl(${e.hue} 80% 60%)`)}
@@ -1086,7 +1105,7 @@
         }
         new ResizeObserver(() => {size(); if (s) draw()}).observe(c);
         function reset() {baseReset(); const B = BONUS[bank.sk]; s.dmg += B[0]; s.max += B[1]; s.hp = s.max}
-        function baseReset() {s = {t: 0, lvl: 1, pts: 0, score: 0, kills: 0, hp: 100, max: 100, spent: 0, f: null, cd: [], got: [0, 0], dp: scatter(), gate: {hp: 500, back: 0}, boss: 0, hell: 0, next: 20, mb: 5, myK: 0, fx: [], splat: [], ang: 0, flash: 0, dmg: 10, costD: 30, costH: 30, spawn: 0, cool: 0, x: W / 2, y: H / 2 + 130, den: {who: 0, left: 8, cd: 0}, sl: [], b: []}}
+        function baseReset() {s = {t: 0, lvl: 1, pts: 0, score: 0, kills: 0, hp: 100, max: 100, spent: 0, f: null, cd: [], got: [0, 0], dp: scatter(), gate: {hp: 500, back: 0}, boss: 0, woke: 0, hell: 0, next: 20, mb: 5, myK: 0, fx: [], splat: [], ang: 0, flash: 0, dmg: 10, costD: 30, costH: 30, spawn: 0, cool: 0, x: W / 2, y: H / 2 + 130, den: {who: 0, left: 8, cd: 0}, sl: [], b: []}}
         const eHp = () => (20 + (s.lvl - 1) * 8) * (1 + s.hell), eDmg = () => Math.round((5 + (s.lvl - 1) * 2) * (1 + s.hell * .5));
         function hud() {
             $('hpT').textContent = `${T().hp} ${Math.ceil(s.hp)}/${s.max}`;
@@ -1115,7 +1134,7 @@
             s.sl.push({x: px, y: py, hp: eHp(), max: eHp(), dmg: eDmg(), hit: 0, ph: Math.random() * 6, hue: (100 + (s.lvl - 1) * 35) % 360})
         }
         const clampX = v => Math.max(LO + 14, Math.min(HI - 14, +v || 0)), clampY = clampX, R = Math.round;
-        function shoot(p, dmg, own) {s.b.push({x: p.x, y: p.y, vx: Math.cos(p.ang) * 480, vy: Math.sin(p.ang) * 480, dmg, own}); p.cool = .25; p.flash = .06}
+        function shoot(p, dmg, own) {const w = WEAPONS[own ? p.w || 0 : bank.w]; for (let i = 0; i < w.n; i++) {const a = p.ang + (i - (w.n - 1) / 2) * .13; s.b.push({x: p.x, y: p.y, vx: Math.cos(a) * w.v, vy: Math.sin(a) * w.v, dmg: Math.round(dmg * w.m), own})} p.cool = w.cd; p.flash = .06}
         function control(dt) {
             let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), l = Math.hypot(dx, dy) || 1;
             if (s.hp <= 0) return false;
@@ -1138,7 +1157,7 @@
             if (net && f) {
                 const q = net.room.peers().find(p => p.peer === net.peer);
                 if (!q) {s.f = null; net.peer = null} else {
-                    const g = q.presence.g || [], max = Math.min(1e5, +g[5] || 100); f.nick = String(g[6] || '').slice(0, 12); hear(g[7], f.nick); f.sk = SKINS[+g[8]] ? +g[8] : 0;
+                    const g = q.presence.g || [], max = Math.min(1e5, +g[5] || 100); f.nick = String(g[6] || '').slice(0, 12); hear(g[7], f.nick); f.sk = SKINS[+g[8]] ? +g[8] : 0; f.w = WEAPONS[+g[9]] ? +g[9] : 0;
                     if (max > f.max) {f.hp += max - f.max; f.max = max}
                     f.cool -= dt; f.flash -= dt;
                     if (f.hp > 0) {f.x = clampX(g[0]); f.y = clampY(g[1]); f.ang = +g[2] || 0; if (g[3] && f.cool <= 0) shoot(f, +g[4] || 10, 1)}
@@ -1148,6 +1167,7 @@
             if (s.lvl >= s.next && !s.boss) {s.boss = 1; const hp = net ? 5000 : 3000; s.sl.push({x: 800, y: 250, hp, max: hp, dmg: 40, hit: 0, ph: 0, hue: 285, big: 1}); news(0)}
             if (s.boss === 2 && s.hell < 2 && [s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - 800, p.y - 800) < 40)) {toHell(); s.gate.hp = 500}
             if (s.lvl >= s.mb) {if (s.boss || s.mb < s.next) {const hp = (200 + s.lvl * 40) * (1 + s.hell); s.sl.push({x: 800, y: 250, hp, max: hp, dmg: eDmg() * 2, hit: 0, ph: 0, hue: 30, big: 2}); line('👹', 'BOSS ' + s.mb)} s.mb += 5}
+            TOMBS.forEach(([a, b], i) => {if (s.woke >> i & 1 || ![s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - a, p.y - b) < 170)) return; s.woke |= 1 << i; const hp = (500 + s.lvl * 60) * (1 + s.hell); s.sl.push({x: a, y: b, hp, max: hp, dmg: eDmg() * 3, hit: 1, ph: i, hue: 260, big: 2}); line('💀', 'BOSS!'); sfx(160, 40, .8, 'sawtooth', .3)});
             s.spawn -= dt; if (s.spawn <= 0) {if (s.sl.length < 40) spawn(); s.spawn = Math.max(net ? .35 : .55, 1.5 - s.lvl * .08)}
             for (const b of s.b) {
                 b.x += b.vx * dt; b.y += b.vy * dt;
@@ -1172,7 +1192,7 @@
             const f = s.f; net.room.presence({
                 h: {
                     to: net.peer, t: +s.t.toFixed(1), o: over, k: s.kills, sc: s.score,
-                    gt: [s.gate.hp, Math.round(s.gate.back)], m: [SPOTS.map(q => [q[0], q[1]]), s.dp], bs: [s.boss, s.hell], q: s.cd, u: f ? f.got : [0, 0], fk: f ? f.k || 0 : 0, sk: bank.sk, e: [s.den.who, +s.den.left.toFixed(1), Math.round(s.den.cd)], c: chatOut, n: nick(), p: [R(s.x), R(s.y), +s.ang.toFixed(2), R(s.hp), s.max, s.flash > 0 ? 1 : 0], f: f ? [Math.max(0, R(f.hp)), f.earned] : [0, 0],
+                    gt: [s.gate.hp, Math.round(s.gate.back)], m: [SPOTS.map(q => [q[0], q[1]]), s.dp], bs: [s.boss, s.hell], tw: s.woke, tb: TOMBS, q: s.cd, u: f ? f.got : [0, 0], fk: f ? f.k || 0 : 0, sk: bank.sk, e: [s.den.who, +s.den.left.toFixed(1), Math.round(s.den.cd)], c: chatOut, n: nick(), w: bank.w, p: [R(s.x), R(s.y), +s.ang.toFixed(2), R(s.hp), s.max, s.flash > 0 ? 1 : 0], f: f ? [Math.max(0, R(f.hp)), f.earned] : [0, 0],
                     sl: s.sl.map(e => [R(e.x), R(e.y), R(e.hp), e.max, e.hue, e.big || 0]), b: s.b.slice(-30).map(b => [R(b.x), R(b.y), R(b.vx), R(b.vy)])
                 }
             }).catch(() => { })
@@ -1181,8 +1201,8 @@
             effects(dt);
             const q = net.room.peers().find(p => p.peer === net.peer), d = q && q.presence.h;
             if (!d) {msg = 'left'; s.hp = 0; return end()}
-            const aiming = control(dt); if (aiming && s.cool <= 0) {s.cool = .25; s.flash = .06; sfx(320, 60, .09, 'square', .07)}
-            net.room.presence({g: [R(s.x), R(s.y), +s.ang.toFixed(2), aiming ? 1 : 0, s.dmg, s.max, nick(), chatOut, bank.sk]}).catch(() => { });
+            const aiming = control(dt); if (aiming && s.cool <= 0) {s.cool = WEAPONS[bank.w].cd; s.flash = .06; sfx(320, 60, .09, 'square', .07)}
+            net.room.presence({g: [R(s.x), R(s.y), +s.ang.toFixed(2), aiming ? 1 : 0, s.dmg, s.max, nick(), chatOut, bank.sk, bank.w]}).catch(() => { });
             const hp = +d.f[0] || 0; if (hp < s.hp && s.t > .5) sfx(120, 45, .2, 'sawtooth', .22); if (+d.k > s.kills) sfx(500, 70, .22, 'sawtooth', .12);
             s.t = +d.t || 0; s.lvl = 1 + (s.t / 10 | 0); s.hp = hp; s.kills = +d.k || 0; s.score = +d.sc || 0; s.pts = (+d.f[1] || 0) - s.spent;
             const m = d.p; s.f = {x: +m[0], y: +m[1], ang: +m[2], hp: +m[3], max: +m[4], flash: +m[5], nick: String(d.n || '').slice(0, 12)};
@@ -1190,17 +1210,18 @@
             s.b = d.b.map(b => ({x: +b[0], y: +b[1], vx: +b[2], vy: +b[3]}));
             s.cd = (d.q || []).map(Number); for (const k of [0, 1]) while (s.got[k] < Math.min(1000, +(d.u || [])[k] || 0)) {s.got[k]++; if (k) s.max += 30; else s.dmg += 3; bonus(k)}
             if (d.e) s.den = {who: +d.e[0] || 0, left: +d.e[1] || 0, cd: +d.e[2] || 0};
-            while (s.myK < Math.min(1e4, +d.fk || 0)) addKill(); s.f.sk = SKINS[+d.sk] ? +d.sk : 0;
+            while (s.myK < Math.min(1e4, +d.fk || 0)) addKill(); s.f.sk = SKINS[+d.sk] ? +d.sk : 0; s.f.w = WEAPONS[+d.w] ? +d.w : 0;
             if (d.gt) s.gate = {hp: +d.gt[0] || 0, back: +d.gt[1] || 0};
             if (d.m) {d.m[0].forEach((q, i) => {if (SPOTS[i]) {SPOTS[i][0] = +q[0]; SPOTS[i][1] = +q[1]} }); s.dp = [+d.m[1][0], +d.m[1][1]]}
             if (d.bs) {const b = +d.bs[0] || 0; if (b !== s.boss) {s.boss = b; if (b) news(b - 1)} if (+d.bs[1] > s.hell && s.hell < 2) toHell()}
+            if (d.tb) d.tb.forEach((q, i) => {if (TOMBS[i]) {TOMBS[i][0] = +q[0]; TOMBS[i][1] = +q[1]} }); s.woke = +d.tw || 0;
             hear(d.c, s.f.nick); if (d.o) {s.hp = 0; end()}
         }
         function circle(a, b, r, col) {x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
         function oval(a, b, rx, ry, col) {x.fillStyle = col; x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fill()}
         function burst(a, b, hue, n) {while (n--) {const g = Math.random() * 7, v = 40 + Math.random() * 160; s.fx.push({x: a, y: b, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 1.5 + Math.random() * 3, hue, life: .3 + Math.random() * .4})} }
-        const decor = Array.from({length: 3200}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
-        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 3000 - 700, b = d.y * 3000 - 700; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
+        const decor = Array.from({length: 8000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
+        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 5000 - 1700, b = d.y * 5000 - 1700; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
         function building(a, b, t) {
             oval(a + 8, b + 14, 52, 18, '#0004'); if (t === 1) {x.fillStyle = '#b9bcb2'; x.fillRect(a - 22, b - 70, 44, 84); x.fillStyle = '#8f9389'; for (let i = -22; i < 22; i += 16)x.fillRect(a + i, b - 80, 10, 12); x.fillStyle = '#3a2a1a'; x.fillRect(a - 8, b - 6, 16, 20)}
             else if (t === 2) {x.fillStyle = '#d9a86c'; x.fillRect(a - 34, b - 28, 68, 42); x.fillStyle = '#b4483a'; x.beginPath(); x.moveTo(a - 44, b - 28); x.lineTo(a, b - 62); x.lineTo(a + 44, b - 28); x.fill(); x.fillStyle = '#5a3a20'; x.fillRect(a - 9, b - 12, 18, 26)}
@@ -1232,7 +1253,7 @@
             const k = SKINS[p === s ? bank.sk : p.sk || 0]; x.save(); x.globalAlpha = p.hp > 0 ? 1 : .35; oval(p.x + 4, p.y + 9, 17, 10, '#0007'); x.translate(p.x, p.y); x.rotate(p.ang);
             oval(-9, 0, 7, 11, k[2]); oval(0, 0, 11, 15, k[0]);
             x.strokeStyle = '#c99572'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -11); x.lineTo(15, 2); x.moveTo(2, 11); x.lineTo(9, 5); x.stroke();
-            x.fillStyle = '#17191a'; x.fillRect(6, 1, 26, 5); x.fillStyle = '#6b4a2b'; x.fillRect(2, 2, 10, 5); x.fillStyle = '#777d80'; x.fillRect(14, 2, 16, 1);
+            const wp = WEAPONS[p === s ? bank.w : p.w || 0]; x.fillStyle = wp.c; x.fillRect(6, 1, wp.len + 4, 5); x.fillStyle = '#6b4a2b'; x.fillRect(2, 2, 10, 5); x.fillStyle = '#777d80'; x.fillRect(14, 2, 16, 1);
             const g = x.createRadialGradient(-3, -3, 1, 0, 0, 9); g.addColorStop(0, k[1]); g.addColorStop(1, k[2]); circle(0, 0, 8.5, g);
             if (p.flash > 0) {x.shadowColor = '#ffb020'; x.shadowBlur = 20; oval(38, 3.5, 9, 4, '#ffe08a')} x.restore(); x.font = '700 12px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(p === s ? nick() : p.nick || '', p.x, p.y - 24)
         }
