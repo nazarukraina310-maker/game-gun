@@ -790,6 +790,104 @@
             font-style: normal
         }
 
+        #call {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: #2b2150f2;
+            color: #fff;
+            text-align: center;
+            padding: 20px
+        }
+
+        #call[hidden] {
+            display: none
+        }
+
+        #call button {
+            width: min(280px, 100%);
+            min-height: 70px;
+            font-size: 22px
+        }
+
+        button {
+            font-size: 17px;
+            min-height: 48px
+        }
+
+        #menu {
+            gap: clamp(12px, 5vw, 90px);
+            padding: 80px 12px 100px
+        }
+
+        .brand {
+            max-width: 440px
+        }
+
+        .brand svg {
+            width: 100%;
+            max-width: 300px;
+            height: auto
+        }
+
+        #menu .logo {
+            font-size: clamp(38px, 11vw, 96px)
+        }
+
+        .money {
+            font-size: 22px
+        }
+
+        .btns {
+            max-width: 460px;
+            gap: 22px
+        }
+
+        .btns button {
+            min-height: clamp(70px, 13vh, 104px);
+            font-size: clamp(18px, 5.5vw, 30px);
+            border-radius: 20px
+        }
+
+        #modes>button,
+        #vs>button,
+        .page>#skB {
+            width: min(440px, 100%);
+            min-height: 76px;
+            font-size: clamp(20px, 6vw, 28px);
+            border-radius: 18px
+        }
+
+        #chatOpen {
+            min-height: 68px;
+            font-size: 24px;
+            padding: 10px 22px
+        }
+
+        #me {
+            font-size: 20px
+        }
+
+        #over>button,
+        #co button {
+            min-height: 64px;
+            font-size: 21px;
+            min-width: min(300px, 100%)
+        }
+
+        #over h1 {
+            font-size: 38px
+        }
+
+        #over p {
+            font-size: 18px
+        }
+
         #mPlay::before {
             background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3CradialGradient%20id%3D%27g%27%20cx%3D%2735%25%27%20cy%3D%2730%25%27%20r%3D%2775%25%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23a6ff8a%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%231d8a2c%27/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2729%27%20fill%3D%27%230004%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2731%27%20r%3D%2729%27%20fill%3D%27url%28%23g%29%27/%3E%3Cpath%20d%3D%27M24%2017L48%2031L24%2045Z%27%20fill%3D%27%23fff%27/%3E%3C/svg%3E")
         }
@@ -1272,6 +1370,7 @@
         }
         async function onData(d, conn) {
             if (!d) return;
+            if (d.bye) {if (cur && who2 && key(String(d.bye)) === key(who2)) hang(false); return }
             if (d.ack) return delivered(String(d.ack));
             const from = String(d.from || '').trim().slice(0, 12), id = String(d.id || '').slice(0, 60); if (from.length < 2 || !id) return;
             const c = contact(from), ack = () => {if (conn) conn.send({ack: id}); else {acks = [...acks.filter(a => a !== id), id].slice(-10); lobbyR.presence({k: acks}).catch(() => { })} };
@@ -1294,6 +1393,22 @@
         function wire(k, c) {conns[k] = c; c.on('open', () => {for (const m of book[k] ? book[k].m : []) delete flying[m[3]]; flush(); render()}); c.on('close', render); c.on('data', d => onData(d, c))}
         function dial(k) {if (!up || up.disconnected || !book[k] || (conns[k] && conns[k].open)) return; const c = up.connect(uid(book[k].n)); if (c) wire(k, c)}
         let acks = [];
+        const C = {en: {ing: 'Calling', in: 'is calling', yes: 'Answer', no: 'Decline', end: 'End call', off: 'Friend is offline.', mic: 'No access to the microphone.'}, uk: {ing: 'Дзвонимо', in: 'телефонує', yes: 'Відповісти', no: 'Відхилити', end: 'Завершити', off: 'Друг не в мережі.', mic: 'Немає доступу до мікрофона.'}, hr: {ing: 'Zovemo', in: 'zove', yes: 'Javi se', no: 'Odbij', end: 'Prekini', off: 'Prijatelj nije na mreži.', mic: 'Nema pristupa mikrofonu.'}};
+        let cur = null, mic = null, who2 = '', ringT = 0; const voice = new Audio(), box = el('div'); box.id = 'call'; box.hidden = true; document.body.append(box);
+        function panel(text, buttons = []) {box.textContent = ''; box.append(el('h2', text)); for (const [label, fn, col] of buttons) {const b = el('button', label); if (col) {b.style.background = col; b.style.color = '#fff'} b.onclick = fn; box.append(b)} box.hidden = false}
+        function hang(tell = true) {const k = key(who2); if (tell && conns[k] && conns[k].open) conns[k].send({bye: accs[me].n}); const c = cur; cur = null; if (c) c.close(); if (mic) mic.getTracks().forEach(x_ => x_.stop()); mic = null; who2 = ''; clearTimeout(ringT); voice.srcObject = null; box.hidden = true}
+        const endBtn = () => [[C[lang].end, () => hang(), '#c92a3c']];
+        function fail(text) {hang(); panel(text, [['OK', () => box.hidden = true]])}
+        function listen(c) {c.on('stream', st => {clearTimeout(ringT); voice.srcObject = st; voice.play().catch(() => { }); panel('📞 ' + who2, endBtn())}); c.on('close', () => {if (cur === c) hang(false)}); c.on('error', () => {if (cur === c) hang()})}
+        async function getMic(c) {try {const m = await navigator.mediaDevices.getUserMedia({audio: true}); if (cur !== c) {m.getTracks().forEach(x_ => x_.stop()); return null} return m} catch (e) {if (cur === c) fail(C[lang].mic); return null} }
+        async function startCall(k) {
+            if (cur || !up) return; if (!online(k)) return fail(C[lang].off); const hold = {close() { } }; cur = hold; who2 = book[k].n; panel(C[lang].ing + ' ' + who2 + '…', endBtn()); const m = await getMic(hold); if (!m) return; mic = m;
+            const c = up.call(uid(who2), m, {metadata: {from: accs[me].n}}); if (!c) return fail(C[lang].off); cur = c; listen(c); ringT = setTimeout(() => hang(), 30000)
+        }
+        function ring(c) {
+            if (cur) return c.close(); const from = String(c.metadata && c.metadata.from || '').slice(0, 12); if (from.length < 2 || c.peer !== uid(from)) return c.close(); cur = c; who2 = from; contact(from); saveBook(); dial(key(from)); sfx(700, 900, .6, 'sine', .3);
+            panel(from + ' ' + C[lang].in, [[C[lang].yes, async () => {const m = await getMic(c); if (!m) return; mic = m; listen(c); c.answer(m); panel('📞 ' + from, endBtn())}, '#1f9d4d'], [C[lang].no, () => hang(), '#c92a3c']]); ringT = setTimeout(() => hang(), 30000)
+        }
         async function online_start() {
             await roomReady; const mine = me;
             if (roomApi) {
@@ -1308,7 +1423,7 @@
                     })
                 } catch (e) { }
             }
-            else if (window.Peer) {up = new Peer(uid(me)); up.on('error', () => { }); up.on('connection', c => c.on('data', d => onData(d, c)))}
+            else if (window.Peer) {up = new Peer(uid(me)); up.on('error', () => { }); up.on('connection', c => c.on('data', d => onData(d, c))); up.on('call', ring)}
         }
         function queue(k, text, id, kind) {book[k].m.push([1, text, Date.now(), id, kind, 1]); book[k].m = book[k].m.slice(-50); saveBook(); dial(k); flush()}
         const newId = () => me + Date.now() + Math.random().toString(36).slice(2, 7);
@@ -1343,7 +1458,7 @@
             }
             else if (open) {
                 const c = book[open]; if (c.u) {c.u = 0; saveBook()}
-                const head = el('div', '', 'vh'), back = el('button', '←'), nm = el('span', c.n); back.setAttribute('aria-label', T_.fr); back.onclick = () => {open = null; note = ''; render()}; nm.append(el('small', online(open) ? T_.on : T_.off)); head.append(back, el('i', c.n[0].toUpperCase()), nm);
+                const head = el('div', '', 'vh'), back = el('button', '←'), nm = el('span', c.n); back.setAttribute('aria-label', T_.fr); back.onclick = () => {open = null; note = ''; render()}; nm.append(el('small', online(open) ? T_.on : T_.off)); head.append(back, el('i', c.n[0].toUpperCase()), nm); if (up) {const tel = el('button', '📞'); tel.style.marginLeft = 'auto'; tel.setAttribute('aria-label', 'Call'); const k = open; tel.onclick = () => startCall(k); head.append(tel)}
                 const list = el('div', '', 'vl'); for (const [m, x_, at, id, kind, pend] of c.m) {const bub = el('div', x_, m ? 'msg mine' : 'msg'); if (kind) bub.prepend(media(id, kind)); if (at) bub.append(el('small', new Date(at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (m ? (pend ? ' 🕓' : ' ✓') : ''))); list.append(bub)}
                 inp = el('input'); inp.placeholder = T_.msg; inp.maxLength = 200; const b = el('button', '➤'), go = () => {const x_ = inp.value.trim(); if (!x_) return; inp.value = ''; note = ''; queue(open, x_, newId(), ''); render()}; b.setAttribute('aria-label', T_.send); b.onclick = go; inp.onkeydown = e => {if (e.key === 'Enter') go()}; const foot = el('div', '', 'vf'); if (!lobbyR) {const f = el('input'), a = el('button', '📎'), k = open; f.type = 'file'; f.accept = 'image/*,video/*'; f.hidden = true; f.onchange = () => attach(k, f.files[0]); a.setAttribute('aria-label', 'Photo / video'); a.onclick = () => f.click(); foot.append(f, a)} foot.append(inp, b); v.append(head, list, el('div', note, 'vn'), foot); setTimeout(() => list.scrollTop = list.scrollHeight)
             }
