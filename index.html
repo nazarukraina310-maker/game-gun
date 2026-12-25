@@ -790,6 +790,18 @@
             font-style: normal
         }
 
+        button,
+        #pause,
+        #lang,
+        #snd,
+        #fire,
+        .vh button,
+        .vf button,
+        .fr {
+            border: 1px solid #00000012 !important;
+            box-shadow: 0 2px 6px #0000001f !important
+        }
+
         button {
             font-size: 17px;
             min-height: 48px
@@ -988,10 +1000,10 @@
         }
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
-        let VW = 0, VH = 0, CX = 0, CY = 0;
+        const LO = -700, HI = 2300, SZ = 3000, DIR = 'slimeshooter-directory-v1'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
         function size() {const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; VW = r.width; VH = r.height; W = H = 1600; x.setTransform(d, 0, 0, d, 0, 0)}
-        function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= W ? (W - view) / 2 : Math.max(0, Math.min(W - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
-        const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0]], COL = ['#ff5a3c', '#4dff88'];
+        function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= SZ ? LO + (SZ - view) / 2 : Math.max(LO, Math.min(HI - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
+        const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], COL = ['#ff5a3c', '#4dff88'];
         const WALLS = [[590, 610, 160, 20], [850, 610, 160, 20], [590, 610, 20, 400], [990, 610, 20, 400], [590, 990, 175, 20], [835, 990, 175, 20]], GATE = [750, 610, 100, 20], EXIT = [765, 990, 70, 20];
         const inF = p => p.x > 600 && p.x < 1000 && p.y > 620 && p.y < 1000;
         function collide(o, r, slime) {
@@ -1009,8 +1021,8 @@
             else if (!inside && want) {if (G.hp > 0) {if (Math.abs(e.x - 800) < 45 && e.y > 560 && e.y < 610) {if (e.hit <= 0) {G.hp = Math.max(0, G.hp - e.dmg); e.hit = .8; sfx(90, 60, .08, 'square', .08); if (!G.hp) G.back = s.t + 30} return } g = route(e, {x: 800, y: 592})} else g = door ? {x: 800, y: 668} : route(e, {x: 800, y: 580})}
             else if (!inside && t) g = route(e, t);
             if (!g) return; const d = Math.hypot(g.x - e.x, g.y - e.y) || 1;
-            if (t && Math.hypot(t.x - e.x, t.y - e.y) <= (e.big ? 66 : 28)) {if (e.hit <= 0) {t.hp -= e.dmg; e.hit = .8; if (t === s) sfx(120, 45, .2, 'sawtooth', .22)} } else {e.x += (g.x - e.x) / d * 55 * dt; e.y += (g.y - e.y) / d * 55 * dt}
-            collide(e, e.big ? 40 : 13, true)
+            if (t && Math.hypot(t.x - e.x, t.y - e.y) <= (e.big === 1 ? 66 : e.big ? 48 : 28)) {if (e.hit <= 0) {t.hp -= e.dmg; e.hit = .8; if (t === s) sfx(120, 45, .2, 'sawtooth', .22)} } else {e.x += (g.x - e.x) / d * 55 * dt; e.y += (g.y - e.y) / d * 55 * dt}
+            collide(e, e.big === 1 ? 40 : e.big ? 26 : 13, true)
         }
         function fort() {
             const G = s.gate; x.fillStyle = '#e6dcc3'; x.fillRect(600, 620, 400, 380); x.strokeStyle = '#c9bd9d'; x.lineWidth = 1; for (let i = 660; i < 1000; i += 40) {x.beginPath(); x.moveTo(600, i); x.lineTo(1000, i); x.stroke()}
@@ -1028,16 +1040,16 @@
             x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText((closed ? '🔒 ' + Math.ceil(D.cd - s.t) : '🏠 ' + Math.ceil(D.left)) + ' s', a, b + 80)
         }
         function scatter() {
-            const got = []; for (let i = 0; i < 7; i++) {let a, b, n = 0; do {a = 130 + Math.random() * 1340; b = 130 + Math.random() * 1340} while ((a > 450 && a < 1150 && b > 450 && b < 1150 || got.some(q => Math.hypot(q[0] - a, q[1] - b) < 260)) && ++n < 300); got.push([Math.round(a), Math.round(b)])}
-            SPOTS.forEach((q, i) => {q[0] = got[i][0]; q[1] = got[i][1]}); return got[6]
+            const got = []; for (let i = 0; i <= SPOTS.length; i++) {let a, b, n = 0; do {a = LO + 130 + Math.random() * (SZ - 260); b = LO + 130 + Math.random() * (SZ - 260)} while ((a > 450 && a < 1150 && b > 450 && b < 1150 || got.some(q => Math.hypot(q[0] - a, q[1] - b) < 260)) && ++n < 300); got.push([Math.round(a), Math.round(b)])}
+            SPOTS.forEach((q, i) => {q[0] = got[i][0]; q[1] = got[i][1]}); return got[SPOTS.length]
         }
         const EV = {en: ['The MEGA SLIME is coming!', 'A portal opened in the fortress!', 'Welcome to hell!', 'The sea dimension!'], uk: ['Іде МЕГАСЛАЙМ!', 'У фортеці відкрився портал!', 'Ласкаво просимо в пекло!', 'Морський вимір!'], hr: ['Dolazi MEGA SLUZAVAC!', 'U tvrđavi se otvorio portal!', 'Dobro došli u pakao!', 'Morska dimenzija!']};
         const news = i => {line('👹', EV[lang][i]); sfx(i === 1 ? 300 : 200, i === 1 ? 900 : 40, .8, 'sawtooth', .25)};
         function toHell() {s.hell++; s.boss = 0; s.next = s.lvl + 20; s.b = []; s.sl = []; s.splat = []; s.x = W / 2 + (net && !net.host ? 40 : -40); s.y = H / 2 + 130; if (s.f) {s.f.x = W / 2 + 40; s.f.y = H / 2 + 130} news(1 + s.hell)}
         function sea() {
-            x.fillStyle = '#38b6e8a8'; x.fillRect(0, 0, W, H);
+            x.fillStyle = '#38b6e8a8'; x.fillRect(LO, LO, SZ, SZ);
             x.lineCap = 'round'; for (const d of decor.slice(200, 290)) {
-                const a = d.x * W, b = d.y * H; if (a > 550 && a < 1050 && b > 550 && b < 1080) continue;
+                const a = d.x * SZ + LO, b = d.y * SZ + LO; if (a > 550 && a < 1050 && b > 550 && b < 1080) continue;
                 x.strokeStyle = d.r > .5 ? '#1f9d6b' : '#ff7f8f'; x.lineWidth = 5; for (const i of [-9, 0, 9]) {x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + i + Math.sin(s.t * 2 + d.r * 9) * 8, b - 18, a + i, b - 34 - d.r * 12); x.stroke()}
             }
             x.strokeStyle = '#ffffffcc'; x.lineWidth = 1.5; for (let i = 0; i < 40; i++) {x.beginPath(); x.arc(CX + (i * 137 + Math.sin(s.t * 2 + i) * 14) % VW, CY + VH - (i * 71 + s.t * (25 + i % 4 * 10)) % VH, 2 + i % 4, 0, 7); x.stroke()}
@@ -1057,24 +1069,24 @@
         function bonus(k) {line(k ? '❤️' : '⚔️', k ? T().hp + ' +30' : T().dmg + ' +3'); sfx(500, 1400, .4, 'triangle', .2)}
         let mapImg = null;
         function minimap() {
-            if (!mapImg) {mapImg = document.createElement('canvas'); mapImg.width = mapImg.height = 300; const main = x; x = mapImg.getContext('2d'); x.scale(300 / W, 300 / H); ground(); x = main}
-            const m = Math.min(118, VW * .32), k = m / W, ox = VW - m - 12, oy = 12;
+            if (!mapImg) {mapImg = document.createElement('canvas'); mapImg.width = mapImg.height = 300; const main = x; x = mapImg.getContext('2d'); x.scale(300 / SZ, 300 / SZ); x.translate(-LO, -LO); full = true; ground(); full = false; x = main}
+            const m = Math.min(132, VW * .34), k = m / SZ; let ox = VW - m - 12, oy = 12;
             x.save(); x.shadowColor = '#000b'; x.shadowBlur = 10; x.shadowOffsetY = 4; const g = x.createLinearGradient(ox, oy, ox + m, oy + m); g.addColorStop(0, '#e3c178'); g.addColorStop(.5, '#7a5424'); g.addColorStop(1, '#c39a52'); x.fillStyle = g; x.fillRect(ox - 6, oy - 6, m + 12, m + 12); x.restore();
-            x.save(); x.beginPath(); x.rect(ox, oy, m, m); x.clip(); x.drawImage(mapImg, ox, oy, m, m); if (s.hell === 2) {x.fillStyle = '#38b6e8b0'; x.fillRect(ox, oy, m, m)} if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(ox, oy, m, m); x.globalCompositeOperation = 'source-over'} if (s.boss === 2 && s.hell < 2) circle(ox + 800 * k, oy + 800 * k, 5, '#b44dff');
+            x.save(); x.beginPath(); x.rect(ox, oy, m, m); x.clip(); x.drawImage(mapImg, ox, oy, m, m); if (s.hell === 2) {x.fillStyle = '#38b6e8b0'; x.fillRect(ox, oy, m, m)} if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(ox, oy, m, m); x.globalCompositeOperation = 'source-over'} if (s.boss === 2 && s.hell < 2) circle(ox + (800 - LO) * k, oy + (800 - LO) * k, 5, '#b44dff');
             x.strokeStyle = '#e8ffd012'; x.lineWidth = 1; for (let i = 1; i < 4; i++) {x.beginPath(); x.moveTo(ox + m * i / 4, oy); x.lineTo(ox + m * i / 4, oy + m); x.moveTo(ox, oy + m * i / 4); x.lineTo(ox + m, oy + m * i / 4); x.stroke()}
-            x.strokeStyle = '#555'; x.lineWidth = 2; for (const [a, b, w, hh] of WALLS) x.strokeRect(ox + a * k, oy + b * k, w * k, hh * k); x.fillStyle = s.gate.hp > 0 ? '#8a5a2b' : '#e8475f'; x.fillRect(ox + 750 * k, oy + 610 * k - 1, 100 * k, 3);
+            ox -= LO * k; oy -= LO * k; x.strokeStyle = '#555'; x.lineWidth = 2; for (const [a, b, w, hh] of WALLS) x.strokeRect(ox + a * k, oy + b * k, w * k, hh * k); x.fillStyle = s.gate.hp > 0 ? '#8a5a2b' : '#e8475f'; x.fillRect(ox + 750 * k, oy + 610 * k - 1, 100 * k, 3);
             SPOTS.forEach(([a, b, t], i) => {const px = ox + a * k, py = oy + b * k; x.fillStyle = (s.cd[i] || 0) <= s.t ? COL[t] : '#777'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(px, py - 5); x.lineTo(px + 4, py); x.lineTo(px, py + 5); x.lineTo(px - 4, py); x.closePath(); x.fill(); x.stroke()});
             x.font = '12px sans-serif'; x.textAlign = 'center'; x.fillText('🏠', ox + s.dp[0] * k, oy + s.dp[1] * k + 4);
             for (const e of s.sl) {circle(ox + e.x * k, oy + e.y * k, 2.5, '#200a'); circle(ox + e.x * k, oy + e.y * k, 1.7, `hsl(${e.hue} 80% 60%)`)}
-            x.strokeStyle = '#fff8'; x.strokeRect(ox + Math.max(0, CX) * k, oy + Math.max(0, CY) * k, Math.min(VW, W) * k, Math.min(VH, H) * k);
+            x.strokeStyle = '#fff8'; x.strokeRect(ox + CX * k, oy + CY * k, VW * k, VH * k);
             const arrow = (p, col) => {x.save(); x.translate(ox + p.x * k, oy + p.y * k); x.rotate(p.ang || 0); x.fillStyle = col; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(7, 0); x.lineTo(-4, -4.5); x.lineTo(-2, 0); x.lineTo(-4, 4.5); x.closePath(); x.fill(); x.stroke(); x.restore()};
-            if (s.f) {arrow(s.f, '#3fd0ff'); x.font = '700 9px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#d4f4ff'; x.fillText(s.f.nick || '', Math.max(ox + 16, Math.min(ox + m - 16, ox + s.f.x * k)), oy + s.f.y * k - 7)}
+            if (s.f) {arrow(s.f, '#3fd0ff'); x.font = '700 9px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#d4f4ff'; x.fillText(s.f.nick || '', ox + s.f.x * k, oy + s.f.y * k - 7)}
             arrow(s, '#ffe34d'); x.restore();
-            x.font = '700 10px Rubik,sans-serif'; x.textAlign = 'center'; circle(ox + 9, oy + 10, 7, '#000a'); x.fillStyle = '#ffd36b'; x.fillText('N', ox + 9, oy + 13.5)
+            ox += LO * k; oy += LO * k; x.font = '700 10px Rubik,sans-serif'; x.textAlign = 'center'; circle(ox + 9, oy + 10, 7, '#000a'); x.fillStyle = '#ffd36b'; x.fillText('N', ox + 9, oy + 13.5)
         }
         new ResizeObserver(() => {size(); if (s) draw()}).observe(c);
         function reset() {baseReset(); const B = BONUS[bank.sk]; s.dmg += B[0]; s.max += B[1]; s.hp = s.max}
-        function baseReset() {s = {t: 0, lvl: 1, pts: 0, score: 0, kills: 0, hp: 100, max: 100, spent: 0, f: null, cd: [], got: [0, 0], dp: scatter(), gate: {hp: 500, back: 0}, boss: 0, hell: 0, next: 20, myK: 0, fx: [], splat: [], ang: 0, flash: 0, dmg: 10, costD: 30, costH: 30, spawn: 0, cool: 0, x: W / 2, y: H / 2 + 130, den: {who: 0, left: 8, cd: 0}, sl: [], b: []}}
+        function baseReset() {s = {t: 0, lvl: 1, pts: 0, score: 0, kills: 0, hp: 100, max: 100, spent: 0, f: null, cd: [], got: [0, 0], dp: scatter(), gate: {hp: 500, back: 0}, boss: 0, hell: 0, next: 20, mb: 5, myK: 0, fx: [], splat: [], ang: 0, flash: 0, dmg: 10, costD: 30, costH: 30, spawn: 0, cool: 0, x: W / 2, y: H / 2 + 130, den: {who: 0, left: 8, cd: 0}, sl: [], b: []}}
         const eHp = () => (20 + (s.lvl - 1) * 8) * (1 + s.hell), eDmg = () => Math.round((5 + (s.lvl - 1) * 2) * (1 + s.hell * .5));
         function hud() {
             $('hpT').textContent = `${T().hp} ${Math.ceil(s.hp)}/${s.max}`;
@@ -1099,10 +1111,10 @@
         }
         function spawn() {
             const who = [s, s.f].filter(p => p && p.hp > 0), c0 = who[Math.random() * who.length | 0] || s; let px, py, n = 0;
-            do {if (inF(c0)) {px = 450 + Math.random() * 700; py = 220 + Math.random() * 260} else {const g = Math.random() * 7, d = 360 + Math.random() * 140; px = Math.max(20, Math.min(W - 20, c0.x + Math.cos(g) * d)); py = Math.max(20, Math.min(H - 20, c0.y + Math.sin(g) * d))} } while ((px > 560 && px < 1040 && py > 580 && py < 1040 || Math.hypot(px - c0.x, py - c0.y) < 300) && ++n < 30);
+            do {if (inF(c0)) {px = 450 + Math.random() * 700; py = 220 + Math.random() * 260} else {const g = Math.random() * 7, d = 360 + Math.random() * 140; px = clampX(c0.x + Math.cos(g) * d); py = clampY(c0.y + Math.sin(g) * d)} } while ((px > 560 && px < 1040 && py > 580 && py < 1040 || Math.hypot(px - c0.x, py - c0.y) < 300) && ++n < 30);
             s.sl.push({x: px, y: py, hp: eHp(), max: eHp(), dmg: eDmg(), hit: 0, ph: Math.random() * 6, hue: (100 + (s.lvl - 1) * 35) % 360})
         }
-        const clampX = v => Math.max(14, Math.min(W - 14, +v || 0)), clampY = v => Math.max(14, Math.min(H - 14, +v || 0)), R = Math.round;
+        const clampX = v => Math.max(LO + 14, Math.min(HI - 14, +v || 0)), clampY = clampX, R = Math.round;
         function shoot(p, dmg, own) {s.b.push({x: p.x, y: p.y, vx: Math.cos(p.ang) * 480, vy: Math.sin(p.ang) * 480, dmg, own}); p.cool = .25; p.flash = .06}
         function control(dt) {
             let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), l = Math.hypot(dx, dy) || 1;
@@ -1135,12 +1147,13 @@
             SPOTS.forEach(([a, b, k], i) => {if (s.t < (s.cd[i] || 0)) return; const p = [s, s.f].find(p => p && p.hp > 0 && Math.hypot(p.x - a, p.y - b) < 45); if (p) {give(p, k); s.cd[i] = Math.round(s.t) + 30} });
             if (s.lvl >= s.next && !s.boss) {s.boss = 1; const hp = net ? 5000 : 3000; s.sl.push({x: 800, y: 250, hp, max: hp, dmg: 40, hit: 0, ph: 0, hue: 285, big: 1}); news(0)}
             if (s.boss === 2 && s.hell < 2 && [s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - 800, p.y - 800) < 40)) {toHell(); s.gate.hp = 500}
+            if (s.lvl >= s.mb) {if (s.boss || s.mb < s.next) {const hp = (200 + s.lvl * 40) * (1 + s.hell); s.sl.push({x: 800, y: 250, hp, max: hp, dmg: eDmg() * 2, hit: 0, ph: 0, hue: 30, big: 2}); line('👹', 'BOSS ' + s.mb)} s.mb += 5}
             s.spawn -= dt; if (s.spawn <= 0) {if (s.sl.length < 40) spawn(); s.spawn = Math.max(net ? .35 : .55, 1.5 - s.lvl * .08)}
             for (const b of s.b) {
                 b.x += b.vx * dt; b.y += b.vy * dt;
-                for (const e of s.sl) if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < (e.big ? 58 : 20)) {e.hp -= b.dmg; b.dead = true; burst(e.x, e.y, e.hue, e.hp > 0 ? 5 : 18); if (e.hp > 0) sfx(220, 110, .07, 'sine', .15); else {sfx(500, 70, .22, 'sawtooth', .12); const g = e.big ? 200 : 8 + s.lvl * 2; if (e.big) {s.boss = 2; news(1)} if (b.own && s.f) {s.f.earned += g; s.f.k = (s.f.k || 0) + 1} else {s.pts += g; addKill()} s.score += g; s.kills++; s.splat.push({x: e.x, y: e.y, hue: e.hue, life: 8})} break}
+                for (const e of s.sl) if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < (e.big === 1 ? 58 : e.big ? 40 : 20)) {e.hp -= b.dmg; b.dead = true; burst(e.x, e.y, e.hue, e.hp > 0 ? 5 : 18); if (e.hp > 0) sfx(220, 110, .07, 'sine', .15); else {sfx(500, 70, .22, 'sawtooth', .12); const g = e.big === 1 ? 200 : e.big ? 60 : 8 + s.lvl * 2; if (e.big === 1) {s.boss = 2; news(1)} if (b.own && s.f) {s.f.earned += g; s.f.k = (s.f.k || 0) + 1} else {s.pts += g; addKill()} s.score += g; s.kills++; s.splat.push({x: e.x, y: e.y, hue: e.hue, life: 8})} break}
             }
-            s.b = s.b.filter(b => !b.dead && b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);
+            s.b = s.b.filter(b => !b.dead && b.x > LO && b.x < HI && b.y > LO && b.y < HI);
             s.sl = s.sl.filter(e => e.hp > 0);
             const D = s.den, pl = [s, s.f], inside = p => p && p.hp > 0 && Math.hypot(p.x - s.dp[0], p.y - s.dp[1]) < 48;
             if (s.t >= D.cd) {
@@ -1160,7 +1173,7 @@
                 h: {
                     to: net.peer, t: +s.t.toFixed(1), o: over, k: s.kills, sc: s.score,
                     gt: [s.gate.hp, Math.round(s.gate.back)], m: [SPOTS.map(q => [q[0], q[1]]), s.dp], bs: [s.boss, s.hell], q: s.cd, u: f ? f.got : [0, 0], fk: f ? f.k || 0 : 0, sk: bank.sk, e: [s.den.who, +s.den.left.toFixed(1), Math.round(s.den.cd)], c: chatOut, n: nick(), p: [R(s.x), R(s.y), +s.ang.toFixed(2), R(s.hp), s.max, s.flash > 0 ? 1 : 0], f: f ? [Math.max(0, R(f.hp)), f.earned] : [0, 0],
-                    sl: s.sl.map(e => [R(e.x), R(e.y), R(e.hp), e.max, e.hue, e.big ? 1 : 0]), b: s.b.slice(-30).map(b => [R(b.x), R(b.y), R(b.vx), R(b.vy)])
+                    sl: s.sl.map(e => [R(e.x), R(e.y), R(e.hp), e.max, e.hue, e.big || 0]), b: s.b.slice(-30).map(b => [R(b.x), R(b.y), R(b.vx), R(b.vy)])
                 }
             }).catch(() => { })
         }
@@ -1186,18 +1199,24 @@
         function circle(a, b, r, col) {x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
         function oval(a, b, rx, ry, col) {x.fillStyle = col; x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fill()}
         function burst(a, b, hue, n) {while (n--) {const g = Math.random() * 7, v = 40 + Math.random() * 160; s.fx.push({x: a, y: b, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 1.5 + Math.random() * 3, hue, life: .3 + Math.random() * .4})} }
-        const decor = Array.from({length: 1100}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
+        const decor = Array.from({length: 3200}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
+        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 3000 - 700, b = d.y * 3000 - 700; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
+        function building(a, b, t) {
+            oval(a + 8, b + 14, 52, 18, '#0004'); if (t === 1) {x.fillStyle = '#b9bcb2'; x.fillRect(a - 22, b - 70, 44, 84); x.fillStyle = '#8f9389'; for (let i = -22; i < 22; i += 16)x.fillRect(a + i, b - 80, 10, 12); x.fillStyle = '#3a2a1a'; x.fillRect(a - 8, b - 6, 16, 20)}
+            else if (t === 2) {x.fillStyle = '#d9a86c'; x.fillRect(a - 34, b - 28, 68, 42); x.fillStyle = '#b4483a'; x.beginPath(); x.moveTo(a - 44, b - 28); x.lineTo(a, b - 62); x.lineTo(a + 44, b - 28); x.fill(); x.fillStyle = '#5a3a20'; x.fillRect(a - 9, b - 12, 18, 26)}
+            else {x.fillStyle = '#c4c2b4'; for (const [i, hh] of [[-45, 44], [-22, 22], [8, 58], [32, 30]]) x.fillRect(a + i, b + 12 - hh, 16, hh); x.fillRect(a - 45, b + 4, 93, 10)}
+        }
         function ground() {
-            const g = x.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, Math.max(W, H) * .75); g.addColorStop(0, '#e4f7ae'); g.addColorStop(1, '#a5d477'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+            const g = x.createRadialGradient(800, 800, 20, 800, 800, SZ * .75); g.addColorStop(0, '#e4f7ae'); g.addColorStop(1, '#a5d477'); x.fillStyle = g; x.fillRect(LO, LO, SZ, SZ);
             for (const d of decor) {
-                const a = d.x * W, b = d.y * H;
+                const a = d.x * SZ + LO, b = d.y * SZ + LO; if (!full && (a < CX - 90 || a > CX + VW + 90 || b < CY - 90 || b > CY + VH + 110)) continue; if (d.b) {building(a, b, d.b); continue}
                 if (d.k == 0) {oval(a, b, 30 + d.r * 40, 14 + d.r * 18, '#6fd0ee'); oval(a - 6, b - 3, 14 + d.r * 18, 4 + d.r * 5, '#ffffff66')}
                 else if (d.k == 1) {oval(a + 2, b + 3, 5 + d.r * 7, 3 + d.r * 5, '#0006'); oval(a, b, 5 + d.r * 7, 3 + d.r * 5, '#cfd3c8')}
                 else {x.strokeStyle = d.r > .5 ? '#6fae3a' : '#4f9430'; x.lineWidth = 1; x.beginPath(); x.moveTo(a - 3, b - 5 - d.r * 4); x.lineTo(a, b); x.lineTo(a + 3, b - 7); x.stroke()}
             }
         }
         function slime(e) {
-            x.save(); if (e.big) {x.translate(e.x, e.y); x.scale(3, 3); x.translate(-e.x, -e.y)}
+            x.save(); if (e.big) {x.translate(e.x, e.y); x.scale(e.big === 1 ? 3 : 2, e.big === 1 ? 3 : 2); x.translate(-e.x, -e.y)}
             if (s.hell === 1) {x.fillStyle = '#3a0d0d'; for (const d of [-1, 1]) {x.beginPath(); x.moveTo(e.x + d * 4, e.y - 12); x.quadraticCurveTo(e.x + d * 19, e.y - 16, e.x + d * 14, e.y - 30); x.quadraticCurveTo(e.x + d * 13, e.y - 18, e.x + d * 12, e.y - 8); x.fill()} } const q = Math.sin(s.t * 7 + e.ph) * 2, rx = 19 + q, ry = 16 - q;
             oval(e.x + 3, e.y + 12, rx, 7, '#0006');
             const g = x.createRadialGradient(e.x - 7, e.y - 8, 2, e.x, e.y, 22); g.addColorStop(0, `hsla(${e.hue},90%,82%,.95)`); g.addColorStop(.45, `hsla(${e.hue},70%,48%,.9)`); g.addColorStop(1, `hsla(${e.hue},80%,20%,.95)`);
@@ -1218,9 +1237,9 @@
             if (p.flash > 0) {x.shadowColor = '#ffb020'; x.shadowBlur = 20; oval(38, 3.5, 9, 4, '#ffe08a')} x.restore(); x.font = '700 12px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(p === s ? nick() : p.nick || '', p.x, p.y - 24)
         }
         function draw() {
-            const d = devicePixelRatio || 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); camera(); x.save(); x.translate(-CX, -CY); x.beginPath(); x.rect(0, 0, W, H); x.clip(); ground();
+            const d = devicePixelRatio || 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); camera(); x.save(); x.translate(-CX, -CY); x.beginPath(); x.rect(LO, LO, SZ, SZ); x.clip(); ground();
             for (const m of s.splat) {x.globalAlpha = Math.min(.55, m.life / 6); oval(m.x, m.y, 20, 12, `hsl(${m.hue} 70% 30%)`); circle(m.x + 22, m.y + 5, 4, `hsl(${m.hue} 70% 30%)`); circle(m.x - 19, m.y - 10, 3, `hsl(${m.hue} 70% 30%)`)} x.globalAlpha = 1;
-            fort(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); den(); structures(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
+            fort(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(LO, LO, SZ, SZ); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); den(); structures(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
             for (const e of [...s.sl].sort((a, b) => a.y - b.y)) slime(e);
             if (s.f) hero(s.f); hero(s); for (const f of s.fx) circle(f.x, f.y, f.r, `hsl(${f.hue} 75% 55%)`); x.restore(); minimap()
         }
@@ -1241,7 +1260,7 @@
         for (const b of document.querySelectorAll('#pad button,#fire')) {const set = v => {if (b.id === 'fire') fire = v; else keys[b.dataset.k] = v}; b.onpointerdown = e => {e.preventDefault(); set(true)}; b.onpointerup = b.onpointercancel = b.onpointerleave = () => set(false); b.oncontextmenu = e => e.preventDefault()}
         const pos = e => {const r = c.getBoundingClientRect(); return {x: (e.clientX - r.left - OX) / K, y: (e.clientY - r.top - OY) / K}};
         c.onpointerdown = e => {c.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') {touch = null; Object.assign(mouse, pos(e), {down: true})} else touch = pos(e)};
-        c.onpointermove = e => {const p = pos(e); if (e.pointerType === 'mouse') Object.assign(mouse, p); else if (touch && run) {s.x = Math.max(14, Math.min(W - 14, s.x + p.x - touch.x)); s.y = Math.max(14, Math.min(H - 14, s.y + p.y - touch.y)); touch = p} };
+        c.onpointermove = e => {const p = pos(e); if (e.pointerType === 'mouse') Object.assign(mouse, p); else if (touch && run) {s.x = clampX(s.x + p.x - touch.x); s.y = clampY(s.y + p.y - touch.y); touch = p} };
         c.onpointerup = c.onpointercancel = () => {mouse.down = false; touch = null};
         let fvf = null;
         function loop(t) {const dt = Math.min(.05, (t - last) / 1000); last = t; if (fvf) fvf(dt); else if (run) {update(dt); draw(); hud()} requestAnimationFrame(loop)}
@@ -1381,7 +1400,7 @@
                     })
                 } catch (e) { }
             }
-            else if (window.Peer) {up = new Peer(uid(me)); up.on('error', () => { }); up.on('disconnected', () => setTimeout(() => {if (up && !up.destroyed && up.disconnected) up.reconnect()}, 2000)); up.on('open', render); up.on('connection', c => c.on('data', d => onData(d, c)))}
+            else if (window.Peer) {up = new Peer(uid(me)); up.on('error', e => {if (e.type === 'peer-unavailable' && String(e.message).includes(DIR)) {dirConn = null; claim()} }); up.on('disconnected', () => setTimeout(() => {if (up && !up.destroyed && up.disconnected) up.reconnect()}, 2000)); up.on('open', render); up.on('connection', c => c.on('data', d => onData(d, c)))}
         }
         function queue(k, text, id, kind) {book[k].m.push([1, text, Date.now(), id, kind, 1]); book[k].m = book[k].m.slice(-50); saveBook(); dial(k); flush()}
         const newId = () => me + Date.now() + Math.random().toString(36).slice(2, 7);
@@ -1397,13 +1416,19 @@
             } return els[id]
         }
         let note = '', found = null, asked = 0;
+        let dirPeer = null, dirConn = null, dirNames = [], lastQ = ''; const regs = new Map();
+        function claim() {
+            if (dirPeer || !me) return; const d = dirPeer = new Peer(DIR); d.on('error', () => {d.destroy(); if (dirPeer === d) dirPeer = null});
+            d.on('connection', cn => cn.on('data', m => {regs.set(cn.peer, {n: String(m && m.n || '').slice(0, 12), at: Date.now()}); cn.send(listNames())}))
+        }
+        function listNames() {for (const [id, r] of regs) if (Date.now() - r.at > 10000) regs.delete(id); return [accs[me].n, ...[...regs.values()].map(r => r.n)]}
+        function tick() {if (!up || !up.open || !me) return; if (dirPeer && dirPeer.open) setNames(listNames()); else if (dirConn && dirConn.open) dirConn.send({n: accs[me].n}); else {const cn = dirConn = up.connect(DIR); if (!cn) return; cn.on('open', () => cn.send({n: accs[me].n})); cn.on('data', l => {if (Array.isArray(l)) setNames(l.slice(0, 200))})} }
+        function setNames(l) {const was = dirNames.join('|'); dirNames = l.map(n => String(n).slice(0, 12)); if (was !== dirNames.join('|') && tab === 'new' && !open) search(lastQ)}
+        setInterval(tick, 3000);
         function search(value) {
-            const n = value.trim().slice(0, 12), q = key(n), id = ++asked; if (q.length < 2) return;
-            if (lobbyR) {const all = new Map(); for (const p of lobbyR.peers()) {const m = String(p.presence.n || '').trim().slice(0, 12); if (!p.sameTab && m.length > 1 && key(m) !== me && key(m).includes(q)) all.set(key(m), m)} found = [...all.values()]; return render()}
-            if (q === me || !up || !up.open) {found = []; return render()}
-            found = 'wait'; render(); const c = up.connect(uid(n)); let ok = false;
-            c.on('open', () => {ok = true; conns[q] = c; c.on('close', render); c.on('data', d => onData(d, c)); if (id === asked) {found = [n]; render()} });
-            setTimeout(() => {if (!ok && id === asked) {found = []; c.close(); render()} }, 6000)
+            const q = key(value.slice(0, 12)), all = new Map(); lastQ = value;
+            const names = lobbyR ? lobbyR.peers().filter(p => !p.sameTab).map(p => String(p.presence.n || '')) : dirNames;
+            for (const n of names) {const m = n.trim().slice(0, 12), k = key(m); if (m.length > 1 && k !== me && k.includes(q)) all.set(k, m)} found = [...all.values()]; render()
         }
         function render() {
             if ($('im').hidden) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = ''; $('tabs').style.display = open ? 'none' : ''; $('im').classList.toggle('talk', !!open);
@@ -1435,7 +1460,7 @@
         chatB.onclick = () => {$('menu').hidden = true; $('im').hidden = false; tab = 'fr'; open = null; render()};
         $('tMenu').onclick = () => {$('im').hidden = true; $('menu').hidden = false};
         $('tFr').onclick = () => {tab = 'fr'; open = null; render()};
-        $('tNew').onclick = () => {tab = 'new'; open = null; found = null; asked++; render()};
+        $('tNew').onclick = () => {tab = 'new'; open = null; render(); tick(); search('')};
         setInterval(() => {if (up) for (const k in book) dial(k); flush()}, 6000);
         if (me && Object.hasOwn(accs, me)) enter(); else {me = null; $('auth').hidden = false}
         onLang();
