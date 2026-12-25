@@ -1058,6 +1058,93 @@
         .bar i {
             background: linear-gradient(90deg, #ff2d6f, #ffb02e)
         }
+
+        #im.talk {
+            background: linear-gradient(170deg, #3a6cff, #4a1d9e);
+            color: #fff
+        }
+
+        .vh {
+            background: linear-gradient(#38d8ff, #1679e8);
+            color: #fff
+        }
+
+        .vf {
+            background: #0003
+        }
+
+        .vn {
+            color: #fff
+        }
+
+        .msg {
+            color: #17204a;
+            border: 0
+        }
+
+        .msg.mine {
+            background: linear-gradient(#ffe13b, #ffb000)
+        }
+
+        .fr {
+            background: linear-gradient(#fff, #cfe0ff) !important;
+            color: #17204a !important;
+            border-radius: 18px
+        }
+
+        .fr small {
+            color: #3b4680
+        }
+
+        #me>button,
+        #tabs button,
+        #view>button:not(.fr),
+        .del,
+        #skB,
+        #moB,
+        #back,
+        #auGo,
+        #auSw,
+        #join,
+        #chatGo,
+        .vh button,
+        .vf button,
+        #pause,
+        #lang,
+        #snd {
+            color: #fff !important;
+            text-shadow: 0 2px 0 #0007;
+            background: linear-gradient(#38d8ff, #1679e8) !important
+        }
+
+        #auGo,
+        #chatGo,
+        .vf button:last-child {
+            background: linear-gradient(#ffe13b, #ff8a00) !important
+        }
+
+        .del,
+        #me>button:last-child {
+            background: linear-gradient(#ff7a9c, #e01e5a) !important
+        }
+
+        .page input,
+        #chatIn,
+        #code {
+            background: #fff;
+            color: #17204a;
+            border: 3px solid #38d8ff;
+            border-radius: 14px
+        }
+
+        #pad button {
+            color: #fff;
+            background: linear-gradient(#a78bff, #5a2fd0)
+        }
+
+        .row {
+            color: #fff
+        }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -1636,90 +1723,15 @@
         if (me && Object.hasOwn(accs, me)) enter(); else {me = null; $('auth').hidden = false}
         onLang();
     </script>
-    <div id="modes" class="page" hidden><button id="mo1"></button><button id="mo2"></button><button
-            id="mo3"></button><button id="moB"></button></div>
-    <div id="vs" class="page" hidden>
-        <h2 id="vsT"></h2>
-        <p id="vsI"></p><button id="vsC"></button><input id="vsK" inputmode="numeric" maxlength="4"><button
-            id="vsJ"></button>
-        <p id="vsS" role="status"></p><button id="vsGo" hidden></button><button id="vsB"></button>
+    <div id="modes" class="page" hidden><button id="mo1"></button><button id="mo2"></button><button id="moB"></button>
     </div>
     <script>
         (() => {
-            const TX = {
-                en: {a: 'Play solo', b: 'Play with a friend', c: 'Fort vs fort', back: 'Back', info: 'At least 4 players. The first team to 20 kills wins.', make: 'Create room', join: 'Join', code: 'code', go: 'Start battle', n: (c, n) => `Room ${c} · players ${n}/4`, no: 'Could not connect.', red: 'Red', blue: 'Blue', win: t => `${t} fort wins!`},
-                uk: {a: 'Грати соло', b: 'Грати з другом', c: 'Форт на форт', back: 'Назад', info: 'Мінімум 4 гравці. Перемагає команда, яка перша вб’є 20 разів.', make: 'Створити кімнату', join: 'Приєднатися', code: 'код', go: 'Почати бій', n: (c, n) => `Кімната ${c} · гравців ${n}/4`, no: 'Не вдалося з’єднатися.', red: 'Червоні', blue: 'Сині', win: t => `Перемогли ${t}!`},
-                hr: {a: 'Igraj sam', b: 'Igraj s prijateljem', c: 'Utvrda protiv utvrde', back: 'Natrag', info: 'Najmanje 4 igrača. Pobjeđuje tim koji prvi ubije 20 puta.', make: 'Stvori sobu', join: 'Pridruži se', code: 'kod', go: 'Počni bitku', n: (c, n) => `Soba ${c} · igrača ${n}/4`, no: 'Povezivanje nije uspjelo.', red: 'Crveni', blue: 'Plavi', win: t => `Pobijedili su ${t}!`}
-            };
-            const t = () => TX[lang], show = id => {for (const p of ['menu', 'modes', 'vs']) $(p).hidden = p !== id}, COL = ['#e53950', '#2f6fe4'];
-            const half = [[150, 640, 320, 20], [150, 940, 320, 20], [150, 640, 20, 125], [150, 835, 20, 125], [450, 640, 20, 110], [450, 850, 20, 110]], walls = [...half, ...half.map(([a, b, w, h]) => [1600 - a - w, b, w, h])];
-            let room = null, host = false, code = 0, teams = {}, started = false, shots = [], bul = [], seen = {}, dead = {}, deaths = 0, team = 0, safe = 0, sid = 0, timer = 0;
-            function star(name, isHost) {
-                return new Promise((ok, fail) => {
-                    const peer = isHost ? new Peer(name) : new Peer(), mine = {}; let all = {}, link = null; const conns = [], to = setTimeout(() => {peer.destroy(); fail()}, 9000);
-                    peer.on('error', e => {clearTimeout(to); fail(e)});
-                    peer.on('connection', c => {conns.push(c); c.on('data', d => all[c.peer] = d); c.on('close', () => {delete all[c.peer]; conns.splice(conns.indexOf(c), 1)})});
-                    peer.on('open', () => {
-                        const api = {
-                            presence(v) {Object.assign(mine, v); if (isHost) {const pack = {...all, [peer.id]: mine}; for (const c of conns) if (c.open) c.send(pack)} else if (link.open) link.send(mine); return Promise.resolve()},
-                            peers() {return Object.entries({...all, [peer.id]: mine}).map(([id, p]) => ({peer: id, sameTab: id === peer.id, presence: p}))}, leave() {peer.destroy(); return Promise.resolve()}
-                        };
-                        const done = () => {clearTimeout(to); ok(api)}; if (isHost) return done(); link = peer.connect(name); link.on('open', done); link.on('data', d => {all = d; delete all[peer.id]})
-                    })
-                })
-            }
-            function quit() {fvf = null; run = false; clearInterval(timer); if (room) room.leave().catch(() => { }); room = null; started = false; $('vsGo').hidden = true; $('vsS').textContent = ''; exit.hidden = true; document.querySelector('.shop').hidden = $('pause').hidden = false}
-            function open_() {quit(); show('vs')}
-            async function enter(c, isHost) {
-                quit(); audio(); host = isHost; code = c; teams = {}; dead = {}; seen = {}; deaths = 0; $('vsS').textContent = '…'; await roomReady;
-                try {const r = roomApi ? await roomApi.join('slime-fvf-' + c) : await star('slimefvf-v1-' + c, isHost); room = r; r.presence({n: nick(), h: isHost ? 1 : 0}).catch(() => { }); timer = setInterval(wait, 300)} catch (e) {$('vsS').textContent = t().no}
-            }
-            function wait() {
-                if (!room) return; const list = room.peers(), me = list.find(p => p.sameTab), boss = list.find(p => p.presence.h); if (!me) return;
-                $('vsS').textContent = t().n(code, list.length); $('vsGo').hidden = !(host && list.length >= 4);
-                if (!host) room.presence({n: nick()}).catch(() => { }); else room.presence({h: 1}).catch(() => { });
-                const m = boss && boss.presence.m; if (m && me.peer in m) {teams = m; begin(+m[me.peer] ? 1 : 0)}
-            }
-            function begin(tm) {clearInterval(timer); started = true; team = tm; $('vs').hidden = true; size(); reset(); bul = []; shots = []; exit.hidden = false; document.querySelector('.shop').hidden = $('pause').hidden = true; $('over').style.display = 'none'; respawn(); run = true; fvf = step}
-            function respawn() {s.x = team ? 1290 : 310; s.y = 800 + (Math.random() * 120 - 60); s.hp = s.max; s.ang = team ? Math.PI : 0; safe = 2}
-            const inWall = (px, py, r) => walls.find(([a, b, w, h]) => px > a - r && px < a + w + r && py > b - r && py < b + h + r);
-            function step(dt) {
-                if (!room) return; const list = room.peers(), me = list.find(p => p.sameTab); if (!me) return;
-                if (host) {const m = {...teams}; let add = false; for (const p of list) if (!(p.peer in m)) {const v = Object.values(m); m[p.peer] = v.filter(x_ => x_ === 0).length <= v.filter(x_ => x_ === 1).length ? 0 : 1; add = true} if (add) teams = m}
-                else {const boss = list.find(p => p.presence.h); if (boss && boss.presence.m) teams = boss.presence.m}
-                const ox = s.x, oy = s.y, sp = 170 * BONUS[bank.sk][2] * dt, dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), l = Math.hypot(dx, dy) || 1;
-                let nx = Math.max(14, Math.min(1586, ox + dx / l * sp)), ny = Math.max(14, Math.min(1586, oy + dy / l * sp)); if (!inWall(nx, oy, 13)) s.x = nx; if (!inWall(s.x, ny, 13)) s.y = ny;
-                const w = inWall(s.x, s.y, 13); if (w) {const [a, b, ww, hh] = w; if (ww > hh) s.y = s.y < b + hh / 2 ? b - 13 : b + hh + 13; else s.x = s.x < a + ww / 2 ? a - 13 : a + ww + 13}
-                const others = list.filter(p => !p.sameTab && Array.isArray(p.presence.p)).map(p => {const d = p.presence, q = d.p; dead[p.peer] = {tm: +teams[p.peer] ? 1 : 0, d: +d.d || 0}; return {id: p.peer, x: +q[0], y: +q[1], ang: +q[2], hp: +q[3], max: +d.max || 100, sk: SKINS[+d.sk] ? +d.sk : 0, nick: String(d.n || '').slice(0, 12), tm: +teams[p.peer] ? 1 : 0, b: d.b || []}});
-                for (const o of others) {const first = !(o.id in seen); let top = seen[o.id] || 0; for (const [id, px, py, a, dm] of o.b) {if (id <= (seen[o.id] || 0)) continue; top = Math.max(top, id); if (!first) bul.push({x: +px, y: +py, a: +a, dm: Math.min(60, +dm || 10), tm: o.tm, life: 1.2})} seen[o.id] = top}
-                let aim = null; if (touch || fire) {let m = 450; for (const o of others) if (o.tm !== team) {const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < m) {m = d; aim = o} } } else if (mouse.down) aim = {x: mouse.x + CX, y: mouse.y + CY};
-                if (aim) s.ang = Math.atan2(aim.y - s.y, aim.x - s.x); s.cool -= dt; s.flash -= dt; safe -= dt;
-                if (aim && s.cool <= 0) {s.cool = .3; s.flash = .06; sid++; const dm = s.dmg + 2; shots = [...shots, [sid, Math.round(s.x), Math.round(s.y), +s.ang.toFixed(2), dm]].slice(-5); bul.push({x: s.x, y: s.y, a: s.ang, dm, tm: team, life: 1.2, own: 1}); sfx(320, 60, .09, 'square', .07)}
-                for (const b of bul) {
-                    b.x += Math.cos(b.a) * 480 * dt; b.y += Math.sin(b.a) * 480 * dt; b.life -= dt; if (inWall(b.x, b.y, 2)) b.life = 0;
-                    if (b.tm !== team) {if (Math.hypot(b.x - s.x, b.y - s.y) < 16) {b.life = 0; if (safe <= 0) {s.hp -= b.dm; sfx(120, 45, .2, 'sawtooth', .2); if (s.hp <= 0) {deaths++; respawn()} } } } else if (others.some(o => o.tm !== team && Math.hypot(b.x - o.x, b.y - o.y) < 16)) b.life = 0
-                }
-                bul = bul.filter(b => b.life > 0);
-                room.presence({n: nick(), h: host ? 1 : 0, m: host ? teams : null, sk: bank.sk, max: s.max, d: deaths, b: shots, p: [Math.round(s.x), Math.round(s.y), +s.ang.toFixed(2), Math.round(s.hp)]}).catch(() => { });
-                const score = [0, 0]; for (const v of Object.values(dead)) score[1 - v.tm] += v.d; score[1 - team] += deaths;
-                camera(); x.save(); x.translate(-CX, -CY); ground();
-                for (const i of [0, 1]) {const a = i ? 1130 : 150; x.fillStyle = COL[i] + '44'; x.fillRect(a, 640, 320, 320)}
-                walls.forEach(([a, b, w, h], i) => {x.fillStyle = COL[i < half.length ? 0 : 1]; x.fillRect(a, b, w, h)});
-                x.fillStyle = '#e89a0c'; for (const b of bul) circle(b.x, b.y, 5, COL[b.tm]);
-                for (const p of [...others, {...s, tm: team, me: 1}]) {oval(p.x, p.y + 6, 20, 15, COL[p.tm] + '99'); hero(p.me ? s : p); x.fillStyle = COL[p.tm]; x.fillRect(p.x - 18, p.y - 38, 36 * Math.max(0, p.hp) / p.max, 5)}
-                x.restore(); x.font = '700 22px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = COL[0]; x.fillText(t().red + ' ' + score[0], VW / 2 - 70, 30); x.fillStyle = COL[1]; x.fillText(score[1] + ' ' + t().blue, VW / 2 + 70, 30);
-                $('hpT').textContent = `${T().hp} ${Math.ceil(s.hp)}/${s.max}`; $('dmgT').textContent = `${T().dmg} ${s.dmg + 2}`; $('ptsT').textContent = ''; $('enemyT').textContent = ''; $('hpB').style.width = Math.max(0, s.hp / s.max * 100) + '%';
-                const won = score[0] >= 20 ? 0 : score[1] >= 20 ? 1 : -1; if (won >= 0) {fvf = null; run = false; const text = t().win(won ? t().blue : t().red); setTimeout(() => {quit(); show('vs'); $('vsS').textContent = text}, 1200)}
-            }
-            const exit = document.createElement('button'); exit.textContent = '✖'; exit.hidden = true; exit.style.cssText = 'position:absolute;top:44px;left:8px'; $('field').append(exit);
-            function labels() {const T_ = t(); $('mo1').textContent = T_.a; $('mo2').textContent = T_.b; $('mo3').textContent = T_.c; $('vsT').textContent = T_.c; $('vsI').textContent = T_.info; $('vsC').textContent = T_.make; $('vsJ').textContent = T_.join; $('vsK').placeholder = T_.code; $('vsGo').textContent = T_.go; $('moB').textContent = $('vsB').textContent = T_.back}
+            const TX = {en: ['Play solo', 'Play with a friend', 'Back'], uk: ['Грати соло', 'Грати з другом', 'Назад'], hr: ['Igraj sam', 'Igraj s prijateljem', 'Natrag']};
             const toGame = friend => {$('modes').hidden = true; $('co').style.display = friend ? '' : 'none'; $('start').style.display = friend ? 'none' : ''; size(); texts(); $('over').style.display = 'flex'; draw()};
-            $('mPlay').onclick = () => {labels(); show('modes')};
-            $('mo1').onclick = () => toGame(false); $('mo2').onclick = () => toGame(true); $('mo3').onclick = () => {labels(); open_()};
-            $('moB').onclick = () => show('menu'); $('vsB').onclick = () => {quit(); show('modes')}; exit.onclick = () => {quit(); reset(); show('modes')};
-            $('vsC').onclick = () => enter(newCode(), true);
-            $('vsJ').onclick = () => {const v = $('vsK').value.trim(); if (/^\d{4}$/.test(v)) enter(+v, false)};
-            $('vsGo').onclick = () => {const m = {}; room.peers().forEach((p, i) => m[p.peer] = i % 2); teams = m; room.presence({h: 1, m}).catch(() => { })};
+            $('mPlay').onclick = () => {['mo1', 'mo2', 'moB'].forEach((id, i) => $(id).textContent = TX[lang][i]); $('menu').hidden = true; $('modes').hidden = false};
+            $('mo1').onclick = () => toGame(false); $('mo2').onclick = () => toGame(true);
+            $('moB').onclick = () => {$('modes').hidden = true; $('menu').hidden = false};
         })();
     </script>
 </body>
