@@ -910,6 +910,154 @@
         .ic.boot::before {
             background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3CradialGradient%20id%3D%27g%27%20cx%3D%2735%25%27%20cy%3D%2730%25%27%20r%3D%2775%25%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23d9a05b%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%236b3f17%27/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M18%206H38V34L56%2044V54H18Z%27%20fill%3D%27url%28%23g%29%27%20stroke%3D%27%233b2410%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M3%2020H13M3%2032H13M3%2044H13%27%20stroke%3D%27%232a7d6f%27%20stroke-width%3D%274%27/%3E%3C/svg%3E")
         }
+
+        body {
+            background: linear-gradient(160deg, #1b2a6b, #3a1d72);
+            color: #fff
+        }
+
+        .page {
+            background: radial-gradient(circle at 50% 0, #4fc3ff, #4154e8 45%, #4a1d9e);
+            color: #fff
+        }
+
+        #over {
+            background: linear-gradient(160deg, #2a4fd6f2, #5a22a8f2);
+            color: #fff
+        }
+
+        #im.talk {
+            color: #17204a
+        }
+
+        #menu .logo {
+            color: #fff;
+            text-shadow: 0 4px 0 #12206b, 0 0 24px #7ff6ff
+        }
+
+        #menu .logo small {
+            color: #ffd21f;
+            text-shadow: 0 3px 0 #9a3d00
+        }
+
+        .page>button,
+        .btns button,
+        #co button,
+        #over>button,
+        #chatOpen,
+        .shop button {
+            color: #fff;
+            border-radius: 18px;
+            text-shadow: 0 2px 0 #0007;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            background: linear-gradient(#38d8ff, #1679e8)
+        }
+
+        #mPlay,
+        #start,
+        #mo1,
+        #vsGo {
+            background: linear-gradient(#ffe13b, #ff8a00) !important
+        }
+
+        #mSkin,
+        #mo3,
+        #join {
+            background: linear-gradient(#ff62c8, #b515c9) !important
+        }
+
+        #mLang,
+        #mo2,
+        #host {
+            background: linear-gradient(#52f08a, #079c62) !important
+        }
+
+        .shop button {
+            background: linear-gradient(#ffb02e, #f4511e)
+        }
+
+        .page>button,
+        .btns button,
+        #co button,
+        #over>button,
+        .shop button,
+        #chatOpen,
+        #skL button {
+            box-shadow: inset 0 2px 0 #fff7, 0 6px 0 #0005, 0 10px 18px #0004 !important
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(4px)
+        }
+
+        button:disabled {
+            background: #7c83a8 !important;
+            color: #e8eaf6
+        }
+
+        #skins {
+            justify-content: flex-start
+        }
+
+        #skins b,
+        .money {
+            color: #fff
+        }
+
+        #skL .money {
+            color: #232a55
+        }
+
+        #skL {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+            width: min(820px, 100%);
+            gap: 14px
+        }
+
+        #skL h2 {
+            grid-column: 1/-1
+        }
+
+        #skL button {
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            padding: 12px 8px;
+            border-radius: 18px;
+            font-size: 14px;
+            color: #17204a;
+            background: linear-gradient(#fff, #cfe0ff)
+        }
+
+        #skL i:not(.ic) {
+            width: 64px;
+            height: 64px;
+            box-shadow: 0 0 18px #0004
+        }
+
+        #skL span {
+            margin: 0
+        }
+
+        #skL button:disabled {
+            background: #aab0d0 !important;
+            color: #232a55
+        }
+
+        #field {
+            box-shadow: 0 0 0 3px #38d8ff, 0 0 24px #38d8ff88
+        }
+
+        .bar {
+            height: 20px;
+            background: #0008
+        }
+
+        .bar i {
+            background: linear-gradient(90deg, #ff2d6f, #ffb02e)
+        }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
@@ -983,11 +1131,13 @@
             })
         }
         const SKINS = [['#56633c', '#8a9560', '#333a20', 0], ['#a8321f', '#ff9a5c', '#5c1008', 5], ['#1f6fa8', '#7fd8ff', '#0b2f55', 10], ['#2a2533', '#6d5f8a', '#09070d', 20], ['#c99a17', '#fff0a0', '#6e4d00', 35], ['#22252b', '#59606d', '#050608', 45], ['#4fc3e8', '#e6fbff', '#14668a', 55], ['#3f8f2f', '#b5ef7a', '#173d0f', 65], ['#8b98a5', '#f2f6fa', '#3a444e', 80], ['#d12f9e', '#ffe45c', '#3b21b5', 100]];
+        SKINS.push(...[["#ff4d1a", "#ffc14d", "#7a1500", 120], ["#00e5c3", "#b8fff2", "#00665a", 130], ["#84d900", "#e5ff8a", "#3a6100", 140], ["#ff6fb5", "#ffd4ea", "#a81e66", 150], ["#1e4fd8", "#7ea2ff", "#0a1f66", 160], ["#7a1f2b", "#d96b6b", "#2a060c", 170], ["#b3122e", "#ff8a8a", "#3d0010", 180], ["#dfe6f0", "#ffffff", "#6b7a90", 190], ["#5b4bb7", "#c3b8ff", "#1d1452", 200], ["#9a6a32", "#e8c07a", "#3f2708", 210], ["#0f9bd6", "#8ff0ff", "#063a57", 220], ["#d2a24c", "#ffe3a1", "#6e4a0f", 230], ["#4a0012", "#c2123a", "#120005", 240], ["#fff1c2", "#ffffff", "#c9a94a", 260], ["#8f0f0f", "#ff5a2a", "#230000", 280], ["#3b1fa8", "#ff7ae0", "#0b0533", 300], ["#0c8a4a", "#7dffb0", "#02331a", 330], ["#7b1fa2", "#ffd54a", "#32004a", 360], ["#4b5563", "#cbd5e1", "#111827", 400], ["#ffb300", "#ffffff", "#d0006f", 500]]); BONUS.push(...[[8, 40, 1.0, "sword+8 heart+40"], [6, 0, 1.35, "sword+6 boot+35%"], [12, 0, 1.0, "sword+12"], [0, 90, 1.2, "heart+90 boot+20%"], [9, 60, 1.0, "sword+9 heart+60"], [14, 20, 1.0, "sword+14 heart+20"], [16, 50, 1.0, "sword+16 heart+50"], [5, 180, 1.0, "sword+5 heart+180"], [10, 0, 1.45, "sword+10 boot+45%"], [15, 150, 1.0, "sword+15 heart+150"], [18, 80, 1.1, "sword+18 heart+80 boot+10%"], [11, 100, 1.15, "sword+11 heart+100 boot+15%"], [22, 40, 1.1, "sword+22 heart+40 boot+10%"], [10, 220, 1.2, "sword+10 heart+220 boot+20%"], [26, 60, 1.1, "sword+26 heart+60 boot+10%"], [20, 160, 1.25, "sword+20 heart+160 boot+25%"], [24, 200, 1.1, "sword+24 heart+200 boot+10%"], [26, 250, 1.1, "sword+26 heart+250 boot+10%"], [30, 350, 1.0, "sword+30 heart+350"], [40, 400, 1.5, "sword+40 heart+400 boot+50%"]]); WEAPONS.push(...[{"p": 90, "cd": 0.35, "m": 2.0, "n": 1, "v": 700, "len": 22, "c": "#8a8f99"}, {"p": 100, "cd": 0.16, "m": 1.4, "n": 1, "v": 700, "len": 30, "c": "#35502a"}, {"p": 120, "cd": 0.6, "m": 0.9, "n": 8, "v": 480, "len": 26, "c": "#7a4a1f"}, {"p": 140, "cd": 0.1, "m": 1.3, "n": 1, "v": 1100, "len": 30, "c": "#00b8d4"}, {"p": 160, "cd": 0.5, "m": 3.5, "n": 1, "v": 800, "len": 26, "c": "#6d4c2a"}, {"p": 190, "cd": 0.22, "m": 2.4, "n": 1, "v": 560, "len": 30, "c": "#9c27b0"}, {"p": 230, "cd": 0.9, "m": 9.0, "n": 1, "v": 1500, "len": 40, "c": "#1565c0"}, {"p": 270, "cd": 0.5, "m": 1.0, "n": 10, "v": 520, "len": 32, "c": "#455a64"}, {"p": 330, "cd": 0.07, "m": 1.2, "n": 2, "v": 800, "len": 34, "c": "#ff8f00"}, {"p": 450, "cd": 0.18, "m": 2.5, "n": 5, "v": 900, "len": 38, "c": "#d50060"}]); for (const l of ['en', 'uk', 'hr']) {WN[l].push(...{"en": ["Revolver", "Burst rifle", "Double barrel", "Laser", "Crossbow", "Plasma", "Rail gun", "Flak cannon", "Storm", "Annihilator"], "uk": ["Револьвер", "Штурмова гвинтівка", "Двостволка", "Лазер", "Арбалет", "Плазмомет", "Рельсотрон", "Гармата", "Шторм", "Анігілятор"], "hr": ["Revolver", "Jurišna puška", "Dvocijevka", "Laser", "Samostrel", "Plazma", "Tračni top", "Top", "Oluja", "Uništavač"]}[l])}
         let bank = {d: 0, n: 0, own: [0], sk: 0}; try {const v = JSON.parse(localStorage.getItem('slimeBank')); if (v && Array.isArray(v.own) && SKINS[v.sk]) bank = v} catch (e) { }
         bank.w = WEAPONS[bank.w] ? bank.w : 0; bank.ow = Array.isArray(bank.ow) ? bank.ow : [0];
         const keep = () => {try {localStorage.setItem('slimeBank', JSON.stringify(bank))} catch (e) { } };
         function addKill() {s.myK++; if (++bank.n >= 3) {bank.n = 0; bank.d++} keep()}
         const M = {uk: ['Грати', 'Мова', 'Скіни', 'Меню', '1 долар за кожних 3 вбитих слаймів', 'Обрано', 'Вибрати', ['Солдат', 'Вогонь', 'Океан', 'Тінь', 'Золото', 'Ніндзя', 'Лід', 'Ліс', 'Робот', 'Легенда']], hr: ['Igraj', 'Jezik', 'Skinovi', 'Izbornik', '1 dolar za svaka 3 ubijena sluzavca', 'Odabrano', 'Odaberi', ['Vojnik', 'Vatra', 'Ocean', 'Sjena', 'Zlato', 'Nindža', 'Led', 'Šuma', 'Robot', 'Legenda']], en: ['Play', 'Language', 'Skins', 'Menu', '1 dollar for every 3 slimes killed', 'Selected', 'Select', ['Soldier', 'Fire', 'Ocean', 'Shadow', 'Gold', 'Ninja', 'Ice', 'Forest', 'Robot', 'Legend']]};
+        for (const l of ['en', 'uk', 'hr']) M[l][7].push(...{"en": ["Lava", "Neon", "Toxic", "Candy", "Police", "Pirate", "Samurai", "Astronaut", "Phantom", "Viking", "Cyber", "Desert", "Vampire", "Angel", "Demon", "Galaxy", "Dragon", "King", "Titan", "God"], "uk": ["Лава", "Неон", "Токсин", "Цукерка", "Поліцейський", "Пірат", "Самурай", "Астронавт", "Фантом", "Вікінг", "Кіборг", "Пустеля", "Вампір", "Янгол", "Демон", "Галактика", "Дракон", "Король", "Титан", "Бог"], "hr": ["Lava", "Neon", "Otrov", "Bombon", "Policajac", "Gusar", "Samuraj", "Astronaut", "Fantom", "Viking", "Kiborg", "Pustinja", "Vampir", "Anđeo", "Demon", "Galaksija", "Zmaj", "Kralj", "Titan", "Bog"]}[l]);
         function menuTexts() {
             const t = M[lang]; $('mPlay').textContent = t[0]; $('mLang').textContent = t[1] + ': ' + T().n; $('mSkin').textContent = t[2]; $('back').textContent = $('skB').textContent = '☰ ' + t[3]; $('skT').textContent = t[2]; $('skH').textContent = t[4];
             for (const e of document.querySelectorAll('.money')) e.textContent = bank.d;
