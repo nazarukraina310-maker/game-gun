@@ -790,6 +790,22 @@
             font-style: normal
         }
 
+        #im {
+            overflow: auto
+        }
+
+        #view>input,
+        #view>button:not(.fr) {
+            width: min(320px, 100%);
+            flex: none
+        }
+
+        .fr .av,
+        .vh .av {
+            width: 44px;
+            height: 44px
+        }
+
         #qL {
             display: flex;
             flex-direction: column;
@@ -1786,9 +1802,25 @@
         const P = {en: ['Upload avatar', 'Remove photo', 'Delete?', 'Could not load this picture.'], uk: ['Завантажити аватарку', 'Прибрати фото', 'Видалити?', 'Не вдалося відкрити картинку.'], hr: ['Učitaj avatar', 'Ukloni sliku', 'Obrisati?', 'Slika se ne može učitati.']};
         function avatar() {const a = load('slimeAv:' + me, ''), i = el('i', a ? '' : accs[me].n[0].toUpperCase(), 'av'); if (a.startsWith('data:image/')) i.style.backgroundImage = `url(${a})`; return i}
         function showMe() {who.textContent = ''; who.append(avatar(), el('span', accs[me].n))}
-        function upload(file) {if (!file) return; const fail = () => {note = P[lang][3]; render()}, rd = new FileReader(); rd.onerror = fail; rd.onload = () => {const img = new Image(); img.onerror = fail; img.onload = () => {const cv = document.createElement('canvas'), d = Math.min(img.width, img.height); cv.width = cv.height = 128; cv.getContext('2d').drawImage(img, (img.width - d) / 2, (img.height - d) / 2, d, d, 0, 0, 128, 128); store('slimeAv:' + me, cv.toDataURL('image/jpeg', .85)); note = ''; showMe(); render()}; img.src = rd.result}; rd.readAsDataURL(file)}
+        function upload(file) {if (!file) return; const fail = () => {note = P[lang][3]; render()}, rd = new FileReader(); rd.onerror = fail; rd.onload = () => {const img = new Image(); img.onerror = fail; img.onload = () => {const cv = document.createElement('canvas'), d = Math.min(img.width, img.height); cv.width = cv.height = 128; cv.getContext('2d').drawImage(img, (img.width - d) / 2, (img.height - d) / 2, d, d, 0, 0, 128, 128); store('slimeAv:' + me, cv.toDataURL('image/jpeg', .85)); note = ''; shareProf(); showMe(); render()}; img.src = rd.result}; rd.readAsDataURL(file)}
         who.onclick = () => {$('menu').hidden = true; $('im').hidden = false; tab = 'me'; open = null; note = ''; render()};
         let sure = null;
+        const ST = {
+            en: ['About me', 'Save', 'Old password', 'New password', 'Change password', 'Visible in search', 'Message sound', 'Game sound', 'Language', 'Clear all chats', 'Delete account', 'Tap again to confirm', 'Saved ✔', 'Wrong password or new one is too short.'],
+            uk: ['Про себе', 'Зберегти', 'Старий пароль', 'Новий пароль', 'Змінити пароль', 'Мене видно в пошуку', 'Звук повідомлень', 'Звук гри', 'Мова', 'Очистити всі чати', 'Видалити акаунт', 'Натисни ще раз', 'Збережено ✔', 'Неправильний пароль або новий закороткий.'],
+            hr: ['O meni', 'Spremi', 'Stara lozinka', 'Nova lozinka', 'Promijeni lozinku', 'Vidljiv u pretrazi', 'Zvuk poruka', 'Zvuk igre', 'Jezik', 'Obriši sve razgovore', 'Obriši račun', 'Dodirni još jednom', 'Spremljeno ✔', 'Pogrešna lozinka ili je nova prekratka.']
+        };
+        function twice(id, run) {if (sure !== id) {sure = id; render(true); setTimeout(() => {if (sure === id) {sure = null; render()} }, 3000); return } sure = null; run()}
+        function settings(v) {
+            const S = ST[lang], A_ = accs[me], save = () => store('slimeAcc', accs), btn = (text, fn, cls) => {const b = el('button', text, cls); b.onclick = fn; v.append(b); return b}, field = (ph, type, max) => {const i = el('input'); i.placeholder = ph; i.type = type; i.maxLength = max; v.append(i); return i}, done = m => {note = m; document.activeElement.blur(); render(true)};
+            const bio = field(S[0], 'text', 60); bio.value = A_.bio || ''; btn(S[1], () => {A_.bio = bio.value.trim(); save(); shareProf(); done(S[12])});
+            const o = field(S[2], 'password', 40), n = field(S[3], 'password', 40); btn(S[4], async () => {if (n.value.length < 4 || await hash(me + ':' + o.value) !== A_.h) return done(S[13]); A_.h = await hash(me + ':' + n.value); save(); done(S[12])});
+            const sw = (label, on, fn) => btn(label + ': ' + (on ? '✅' : '❌'), () => {fn(); save(); render(true)});
+            sw(S[5], !A_.hide, () => {A_.hide = !A_.hide; tick()}); sw(S[6], !A_.quiet, () => A_.quiet = !A_.quiet); sw(S[7], !muted, () => {$('snd').onclick()});
+            btn(S[8] + ': ' + T().n, () => {$('lang').onclick(); render(true)});
+            btn(sure === 'clear' ? S[11] : S[9], () => twice('clear', () => {for (const k in book) {for (const m of book[k].m) if (m[4]) idb('readwrite', s_ => s_.delete(m[3])).catch(() => { }); book[k].m = []; book[k].u = 0} saveBook(); done(S[12])}));
+            btn(sure === 'del' ? S[11] : S[10], () => twice('del', () => {for (const k of ['slimeC:', 'slimeAv:', 'slimeProf:']) try {localStorage.removeItem(k + me)} catch (e) { } delete accs[me]; save(); store('slimeMe', null); location.reload()}), 'del')
+        }
         function drop(k) {if (sure !== k) {sure = k; render(); setTimeout(() => {if (sure === k) {sure = null; render()} }, 3000); return } sure = null; if (conns[k]) {conns[k].close(); delete conns[k]} for (const m of book[k].m) if (m[4]) idb('readwrite', s_ => s_.delete(m[3])).catch(() => { }); delete book[k]; saveBook(); render()}
         async function hash(v) {try {const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); return [...new Uint8Array(b)].join('.')} catch (e) {let n = 2166136261; for (const c of v) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return '' + n} }
         const saveBook = () => store('slimeC:' + me, book);
@@ -1800,15 +1832,21 @@
             dbP = dbP || new Promise((ok, no) => {const q = indexedDB.open('slimeMedia', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => ok(q.result); q.onerror = no});
             return dbP.then(db => new Promise((ok, no) => {const tx = db.transaction('f', mode), q = fn(tx.objectStore('f')); tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = no}))
         }
+        const okAv = a => typeof a === 'string' && a.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a);
+        const myName = () => accs[me].hide ? '' : accs[me].n, profs = () => load('slimeProf:' + me, {});
+        function sendProf(c) {if (!me || !c || !c.open) return; c.sent = true; c.send({prof: {from: accs[me].n, av: load('slimeAv:' + me, ''), bio: accs[me].bio || ''}})}
+        function shareProf() {for (const k in conns) sendProf(conns[k])}
+        function face(k, name) {const a = (Object.hasOwn(profs(), k) && profs()[k].av) || '', i = el('i', a ? '' : name[0].toUpperCase(), 'av'); if (okAv(a)) i.style.backgroundImage = `url(${a})`; return i}
         async function onData(d, conn) {
             if (!d) return;
+            if (d.prof) {const from = String(d.prof.from || '').slice(0, 12); if (!conn || from.length < 2 || conn.peer !== uid(from)) return; const all = profs(), k = key(from); if (Object.keys(all).length > 100 && !Object.hasOwn(all, k)) return; all[k] = {av: okAv(d.prof.av) ? d.prof.av : '', bio: String(d.prof.bio || '').slice(0, 60)}; store('slimeProf:' + me, all); if (!conn.sent) sendProf(conn); render(); return }
             if (d.ack) return delivered(String(d.ack));
             const from = String(d.from || '').trim().slice(0, 12), id = String(d.id || '').slice(0, 60); if (from.length < 2 || !id) return;
             const c = contact(from), ack = () => {if (conn) conn.send({ack: id}); else {acks = [...acks.filter(a => a !== id), id].slice(-10); lobbyR.presence({k: acks}).catch(() => { })} };
             if (seen.has(id) || c.m.some(m => m[3] === id)) return ack(); seen.add(id);
             let kind = ''; const type = String(d.type || '');
             if (d.file && d.file.byteLength <= MAX && /^(image|video)\//.test(type)) {try {await idb('readwrite', s_ => s_.put(new Blob([d.file], {type}), id)); kind = type.split('/')[0]} catch (e) {seen.delete(id); return } }
-            c.m.push([0, String(d.text || '').slice(0, 200), Date.now(), id, kind]); if (open !== key(from) || $('im').hidden) c.u = (c.u || 0) + 1; c.m = c.m.slice(-50); saveBook(); ack(); sfx(700, 900, .1, 'sine', .12); render()
+            c.m.push([0, String(d.text || '').slice(0, 200), Date.now(), id, kind]); if (open !== key(from) || $('im').hidden) c.u = (c.u || 0) + 1; c.m = c.m.slice(-50); saveBook(); ack(); if (!accs[me].quiet) sfx(700, 900, .1, 'sine', .12); render()
         }
         function delivered(id) {let changed = false; for (const k in book) for (const m of book[k].m) if (m[3] === id && m[5]) {m[5] = 0; changed = true} if (changed) {saveBook(); render()} }
         async function flush() {
@@ -1821,7 +1859,7 @@
                 }
             }
         }
-        function wire(k, c) {conns[k] = c; c.on('open', () => {for (const m of book[k] ? book[k].m : []) delete flying[m[3]]; flush(); render()}); c.on('close', render); c.on('data', d => onData(d, c))}
+        function wire(k, c) {conns[k] = c; c.on('open', () => {sendProf(c); for (const m of book[k] ? book[k].m : []) delete flying[m[3]]; flush(); render()}); c.on('close', render); c.on('data', d => onData(d, c))}
         function dial(k) {if (!up || up.disconnected || !book[k] || (conns[k] && conns[k].open)) return; const c = up.connect(uid(book[k].n)); if (c) wire(k, c)}
         let acks = [];
         async function online_start() {
@@ -1859,8 +1897,8 @@
             if (dirPeer || !me) return; const d = dirPeer = new Peer(DIR); d.on('error', () => {d.destroy(); if (dirPeer === d) dirPeer = null});
             d.on('connection', cn => cn.on('data', m => {regs.set(cn.peer, {n: String(m && m.n || '').slice(0, 12), at: Date.now()}); cn.send(listNames())}))
         }
-        function listNames() {for (const [id, r] of regs) if (Date.now() - r.at > 10000) regs.delete(id); return [accs[me].n, ...[...regs.values()].map(r => r.n)]}
-        function tick() {if (!up || !up.open || !me) return; if (dirPeer && dirPeer.open) setNames(listNames()); else if (dirConn && dirConn.open) dirConn.send({n: accs[me].n}); else {const cn = dirConn = up.connect(DIR); if (!cn) return; cn.on('open', () => cn.send({n: accs[me].n})); cn.on('data', l => {if (Array.isArray(l)) setNames(l.slice(0, 200))})} }
+        function listNames() {for (const [id, r] of regs) if (Date.now() - r.at > 10000) regs.delete(id); return [myName(), ...[...regs.values()].map(r => r.n)]}
+        function tick() {if (!up || !up.open || !me) return; if (dirPeer && dirPeer.open) setNames(listNames()); else if (dirConn && dirConn.open) dirConn.send({n: myName()}); else {const cn = dirConn = up.connect(DIR); if (!cn) return; cn.on('open', () => cn.send({n: myName()})); cn.on('data', l => {if (Array.isArray(l)) setNames(l.slice(0, 200))})} }
         function setNames(l) {const was = dirNames.join('|'); dirNames = l.map(n => String(n).slice(0, 12)); if (was !== dirNames.join('|') && tab === 'new' && !open) search(lastQ)}
         setInterval(tick, 3000);
         function search(value) {
@@ -1868,10 +1906,10 @@
             const names = lobbyR ? lobbyR.peers().filter(p => !p.sameTab).map(p => String(p.presence.n || '')) : dirNames;
             for (const n of names) {const m = n.trim().slice(0, 12), k = key(m); if (m.length > 1 && k !== me && k.includes(q)) all.set(k, m)} found = [...all.values()]; render()
         }
-        function render() {
-            if ($('im').hidden) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = ''; $('tabs').style.display = open ? 'none' : ''; $('im').classList.toggle('talk', !!open);
+        function render(force) {
+            if ($('im').hidden) return; if (!force && tab === 'me' && document.activeElement && document.activeElement.tagName === 'INPUT' && $('view').contains(document.activeElement)) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = ''; $('tabs').style.display = open ? 'none' : ''; $('im').classList.toggle('talk', !!open);
             $('tMenu').textContent = T_.menu; $('tFr').textContent = T_.fr; $('tNew').textContent = T_.neu; let inp = null;
-            if (tab === 'me') {const big = avatar(), f = el('input'), pick = el('button', '📷 ' + P[lang][0]), rm = el('button', P[lang][1]); big.classList.add('big'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; f.onchange = () => upload(f.files[0]); pick.onclick = () => f.click(); rm.onclick = () => {store('slimeAv:' + me, ''); showMe(); render()}; v.append(big, el('h2', accs[me].n), f, pick, rm, el('p', note))}
+            if (tab === 'me') {const big = avatar(), f = el('input'), pick = el('button', '📷 ' + P[lang][0]), rm = el('button', P[lang][1]); big.classList.add('big'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; f.onchange = () => upload(f.files[0]); pick.onclick = () => f.click(); rm.onclick = () => {store('slimeAv:' + me, ''); shareProf(); showMe(); render()}; v.append(big, el('h2', accs[me].n), f, pick, rm, el('p', note)); settings(v)}
             else if (tab === 'new') {
                 const S = {en: ['Search', 'Searching…', 'No user found. They must be online.'], uk: ['Шукати', 'Шукаю…', 'Користувача не знайдено. Він має бути в мережі.'], hr: ['Traži', 'Tražim…', 'Korisnik nije pronađen. Mora biti na mreži.']}[lang];
                 inp = el('input'); inp.placeholder = T_.nick; inp.maxLength = 12; const b = el('button', '🔍 ' + S[0]); b.onclick = () => search(inp.value); inp.onkeydown = e => {if (e.key === 'Enter') search(inp.value)}; v.append(inp, b, el('p', (lobbyR || (up && up.open) ? '🟢 ' : '🔴 ') + (lobbyR || (up && up.open) ? T_.on : T_.off) + ' · ' + accs[me].n));
@@ -1879,11 +1917,11 @@
             }
             else if (open) {
                 const c = book[open]; if (c.u) {c.u = 0; saveBook()}
-                const head = el('div', '', 'vh'), back = el('button', '←'), nm = el('span', c.n); back.setAttribute('aria-label', T_.fr); back.onclick = () => {open = null; note = ''; render()}; nm.append(el('small', online(open) ? T_.on : T_.off)); head.append(back, el('i', c.n[0].toUpperCase()), nm);
+                const head = el('div', '', 'vh'), back = el('button', '←'), nm = el('span', c.n); back.setAttribute('aria-label', T_.fr); back.onclick = () => {open = null; note = ''; render()}; nm.append(el('small', (online(open) ? T_.on : T_.off) + (((profs()[open] || {}).bio) ? ' · ' + profs()[open].bio : ''))); head.append(back, face(open, c.n), nm);
                 const list = el('div', '', 'vl'); for (const [m, x_, at, id, kind, pend] of c.m) {const bub = el('div', x_, m ? 'msg mine' : 'msg'); if (kind) bub.prepend(media(id, kind)); if (at) bub.append(el('small', new Date(at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (m ? (pend ? ' 🕓' : ' ✓') : ''))); list.append(bub)}
                 inp = el('input'); inp.placeholder = T_.msg; inp.maxLength = 200; const b = el('button', '➤'), go = () => {const x_ = inp.value.trim(); if (!x_) return; inp.value = ''; note = ''; queue(open, x_, newId(), ''); render()}; b.setAttribute('aria-label', T_.send); b.onclick = go; inp.onkeydown = e => {if (e.key === 'Enter') go()}; const foot = el('div', '', 'vf'); if (!lobbyR) {const f = el('input'), a = el('button', '📎'), k = open; f.type = 'file'; f.accept = 'image/*,video/*'; f.hidden = true; f.onchange = () => attach(k, f.files[0]); a.setAttribute('aria-label', 'Photo / video'); a.onclick = () => f.click(); foot.append(f, a)} foot.append(inp, b); v.append(head, list, el('div', note, 'vn'), foot); setTimeout(() => list.scrollTop = list.scrollHeight)
             }
-            else {const ks = Object.keys(book); if (!ks.length) v.append(el('p', T_.none)); for (const k of ks) {const c = book[k], b = el('button', '', 'fr'), s_ = el('span', c.n + (c.u ? ' 🔴 ' + c.u : '')), last = c.m[c.m.length - 1]; s_.append(el('small', (online(k) ? '🟢 ' + T_.on : T_.off) + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(el('i', c.n[0].toUpperCase()), s_); b.onclick = () => {open = k; note = ''; dial(k); render()}; const x_ = el('button', sure === k ? P[lang][2] : '🗑', 'del'); x_.onclick = () => drop(k); const row = el('div', '', 'frow'); row.append(b, x_); v.append(row)} }
+            else {const ks = Object.keys(book); if (!ks.length) v.append(el('p', T_.none)); for (const k of ks) {const c = book[k], b = el('button', '', 'fr'), s_ = el('span', c.n + (c.u ? ' 🔴 ' + c.u : '')), last = c.m[c.m.length - 1]; s_.append(el('small', (online(k) ? '🟢 ' + T_.on : T_.off) + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(face(k, c.n), s_); b.onclick = () => {open = k; note = ''; dial(k); render()}; const x_ = el('button', sure === k ? P[lang][2] : '🗑', 'del'); x_.onclick = () => drop(k); const row = el('div', '', 'frow'); row.append(b, x_); v.append(row)} }
             if (inp) {inp.value = typed; if (had) inp.focus()}
         }
         function onLang() {const T_ = t(); $('auT').textContent = making ? T_.make : T_.login; $('auGo').textContent = making ? T_.make : T_.login; $('auSw').textContent = making ? T_.login : T_.make; $('auN').placeholder = T_.nick; $('auP').placeholder = T_.pass; $('auW').textContent = T_.warn; outB.textContent = T_.out; chatB.textContent = T_.chat; render()}
