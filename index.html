@@ -1382,12 +1382,22 @@
         }
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
-        const LO = -1700, HI = 3300, SZ = 5000, DIR = 'slimeshooter-directory-v1'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
+        const CORN = [[-2400, -2400], [4000, -2400], [-2400, 4000], [4000, 4000]];
+        const LO = -2700, HI = 4300, SZ = 7000, DIR = 'slimeshooter-directory-v1'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
         function size() {const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; VW = r.width; VH = r.height; W = H = 1600; x.setTransform(d, 0, 0, d, 0, 0)}
         function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= SZ ? LO + (SZ - view) / 2 : Math.max(LO, Math.min(HI - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
         const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], COL = ['#ff5a3c', '#4dff88'];
         const WALLS = [[590, 610, 160, 20], [850, 610, 160, 20], [590, 610, 20, 400], [990, 610, 20, 400], [590, 990, 175, 20], [835, 990, 175, 20]], GATE = [750, 610, 100, 20], EXIT = [765, 990, 70, 20];
-        const inF = p => p.x > 600 && p.x < 1000 && p.y > 620 && p.y < 1000;
+        let E = 0, shown = 0;
+        const inF = p => p.x > 600 - E && p.x < 1000 + E && p.y > 620 - E && p.y < 1000 + E;
+        const turretCount = lv => lv < 5 ? 0 : lv < 15 ? 1 : Math.min(6, 3 + Math.floor((lv - 15) / 5));
+        function fortSync() {
+            const lv = s.gate.lv || 0, size = lv >= 10 ? 100 : 0, n = turretCount(lv);
+            if (size !== E) {E = size; const L = 590 - E, T = 610 - E;[[L, T, 160 + E, 20], [850, T, 160 + E, 20], [L, T, 20, 400 + 2 * E], [990 + E, T, 20, 400 + 2 * E], [L, 990 + E, 175 + E, 20], [835, 990 + E, 175 + E, 20]].forEach((w, i) => WALLS[i] = w); GATE[1] = T; EXIT[1] = 990 + E; if (E && run) line('🏰', '⬆')}
+            if (n > shown && run) line('🏰', '🔫 ' + n); shown = n
+        }
+        function turrets() {const L = 600 - E, R = 1000 + E, T = 620 - E, B = 1000 + E; return [[R, T], [L, T], [R, 800], [L, 800], [R, B], [L, B]].slice(0, turretCount(s.gate.lv || 0)).map(([x_, y]) => {let t = null, d = 450; for (const e of s.sl) {const v = Math.hypot(e.x - x_, e.y - y); if (v < d) {d = v; t = e} } return {x: x_, y, t, ang: t ? Math.atan2(t.y - y, t.x - x_) : -Math.PI / 2}})}
+        function turretFire(dt) {const cd = s.tc || (s.tc = []), lv = s.gate.lv || 0; turrets().forEach((t, i) => {cd[i] = (cd[i] || 0) - dt; if (!t.t || cd[i] > 0) return; cd[i] = .8; s.b.push({x: t.x, y: t.y, vx: Math.cos(t.ang) * 600, vy: Math.sin(t.ang) * 600, dmg: 10 + lv * 2, own: 2})})}
         function collide(o, r, slime) {
             const list = [...WALLS]; if (s.gate.hp > 0) list.push(GATE); if (slime) list.push(EXIT);
             for (const [a, b, w, hh] of list) {
@@ -1395,24 +1405,24 @@
                 if (v >= r) continue; if (v) {o.x = nx + dx / v * r; o.y = ny + dy / v * r} else if (w > hh) o.y = o.y < b + hh / 2 ? b - r : b + hh + r; else o.x = o.x < a + w / 2 ? a - r : a + w + r
             }
         }
-        function blocked(a, b) {const len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(len / 8); for (let i = 1; i < n; i++) {const f = i / n; if (f * len < 10 || (1 - f) * len < 24) continue; const px = a.x + (b.x - a.x) * f, py = a.y + (b.y - a.y) * f; if (px > 584 && px < 1016 && py > 604 && py < 1016) return true} return false}
-        function route(e, g) {if (!blocked(e, g)) return g; let best = g, len = 1e9; for (const c of [{x: 560, y: 580}, {x: 1040, y: 580}, {x: 560, y: 1040}, {x: 1040, y: 1040}]) {const v = Math.hypot(c.x - e.x, c.y - e.y), L_ = v + Math.hypot(g.x - c.x, g.y - c.y) + (blocked(c, g) ? 1000 : 0); if (v > 12 && L_ < len && !blocked(e, c)) {len = L_; best = c} } return best}
+        function blocked(a, b) {const len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(len / 8); for (let i = 1; i < n; i++) {const f = i / n; if (f * len < 10 || (1 - f) * len < 24) continue; const px = a.x + (b.x - a.x) * f, py = a.y + (b.y - a.y) * f; if (px > 584 - E && px < 1016 + E && py > 604 - E && py < 1016 + E) return true} return false}
+        function route(e, g) {if (!blocked(e, g)) return g; let best = g, len = 1e9; for (const c of [{x: 560 - E, y: 580 - E}, {x: 1040 + E, y: 580 - E}, {x: 560 - E, y: 1040 + E}, {x: 1040 + E, y: 1040 + E}]) {const v = Math.hypot(c.x - e.x, c.y - e.y), L_ = v + Math.hypot(g.x - c.x, g.y - c.y) + (blocked(c, g) ? 1000 : 0); if (v > 12 && L_ < len && !blocked(e, c)) {len = L_; best = c} } return best}
         function march(e, t, dt) {
-            const G = s.gate, inside = inF(e), want = t ? inF(t) : true, door = Math.abs(e.x - 800) < 35 && e.y > 560 && e.y < 665; let g = t;
-            if (inside && !want) g = G.hp > 0 ? null : door ? {x: 800, y: 580} : {x: 800, y: 660};
-            else if (!inside && want) {if (G.hp > 0) {if (Math.abs(e.x - 800) < 45 && e.y > 560 && e.y < 610) {if (e.hit <= 0) {G.hp = Math.max(0, G.hp - e.dmg); e.hit = .8; sfx(90, 60, .08, 'square', .08); if (!G.hp) G.back = s.t + 30} return } g = route(e, {x: 800, y: 592})} else g = door ? {x: 800, y: 668} : route(e, {x: 800, y: 580})}
+            const G = s.gate, inside = inF(e), want = t ? inF(t) : true, door = Math.abs(e.x - 800) < 35 && e.y > 560 - E && e.y < 665 - E; let g = t;
+            if (inside && !want) g = G.hp > 0 ? null : door ? {x: 800, y: 580 - E} : {x: 800, y: 660 - E};
+            else if (!inside && want) {if (G.hp > 0) {if (Math.abs(e.x - 800) < 45 && e.y > 560 - E && e.y < 610 - E) {if (e.hit <= 0) {G.hp = Math.max(0, G.hp - e.dmg); e.hit = .8; sfx(90, 60, .08, 'square', .08); if (!G.hp) G.back = s.t + 30} return } g = route(e, {x: 800, y: 592 - E})} else g = door ? {x: 800, y: 668 - E} : route(e, {x: 800, y: 580 - E})}
             else if (!inside && t) g = route(e, t);
             if (!g) return; const d = Math.hypot(g.x - e.x, g.y - e.y) || 1;
             if (t && Math.hypot(t.x - e.x, t.y - e.y) <= (e.big === 1 ? 66 : e.big ? 48 : 28)) {if (e.hit <= 0) {if (!(t.shield > s.t)) t.hp -= e.dmg; e.hit = .8; if (t === s) sfx(120, 45, .2, 'sawtooth', .22)} } else {e.x += (g.x - e.x) / d * 55 * dt; e.y += (g.y - e.y) / d * 55 * dt}
             collide(e, e.big === 1 ? 40 : e.big ? 26 : 13, true)
         }
         function fort() {
-            const G = s.gate; x.fillStyle = '#e6dcc3'; x.fillRect(600, 620, 400, 380); x.strokeStyle = '#c9bd9d'; x.lineWidth = 1; for (let i = 660; i < 1000; i += 40) {x.beginPath(); x.moveTo(600, i); x.lineTo(1000, i); x.stroke()}
+            fortSync(); const G = s.gate; x.fillStyle = '#e6dcc3'; x.fillRect(600 - E, 620 - E, 400 + 2 * E, 380 + 2 * E); x.strokeStyle = '#c9bd9d'; x.lineWidth = 1; for (let i = 660 - E; i < 1000 + E; i += 40) {x.beginPath(); x.moveTo(600 - E, i); x.lineTo(1000 + E, i); x.stroke()}
             for (const [a, b, w, hh] of WALLS) {x.fillStyle = '#0004'; x.fillRect(a + 5, b + 8, w, hh); x.fillStyle = '#9ea4a8'; x.fillRect(a, b, w, hh); x.fillStyle = '#c8ced2'; for (let i = 0; i < Math.max(w, hh) - 10; i += 24)w > hh ? x.fillRect(a + i + 4, b - 7, 14, 11) : x.fillRect(a - 3, b + i + 4, w + 6, 12)}
-            for (const a of [600, 1000]) for (const b of [620, 1000]) {circle(a, b, 28, '#8b9196'); circle(a, b - 5, 20, '#c8ced2'); circle(a, b - 9, 10, '#d9534f')}
-            if (G.hp > 0) {x.fillStyle = '#8a5a2b'; x.fillRect(750, 606, 100, 28); x.strokeStyle = '#4a2c10'; x.lineWidth = 3; for (let a = 750; a <= 850; a += 20) {x.beginPath(); x.moveTo(a, 606); x.lineTo(a, 634); x.stroke()} } else for (let i = 0; i < 6; i++)circle(752 + i * 19, 612 + (i % 3) * 9, 5, '#8a5a2b');
-            x.fillStyle = '#0008'; x.fillRect(750, 586, 100, 8); x.fillStyle = G.hp > 150 ? '#35b653' : '#e8475f'; x.fillRect(750, 586, 100 * G.hp / (500 + 250 * (G.lv || 0)), 8);
-            x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(G.hp > 0 ? '🚪 ' + Math.ceil(G.hp) : '💥', 800, 578); x.fillText('⬇ EXIT', 800, 1032)
+            for (const a of [600 - E, 1000 + E]) for (const b of [620 - E, 1000 + E]) {circle(a, b, 28, '#8b9196'); circle(a, b - 5, 20, '#c8ced2'); circle(a, b - 9, 10, '#d9534f')}
+            if (G.hp > 0) {x.fillStyle = '#8a5a2b'; x.fillRect(750, 606 - E, 100, 28); x.strokeStyle = '#4a2c10'; x.lineWidth = 3; for (let a = 750; a <= 850; a += 20) {x.beginPath(); x.moveTo(a, 606 - E); x.lineTo(a, 634 - E); x.stroke()} } else for (let i = 0; i < 6; i++)circle(752 + i * 19, 612 - E + (i % 3) * 9, 5, '#8a5a2b');
+            x.fillStyle = '#0008'; x.fillRect(750, 586 - E, 100, 8); x.fillStyle = G.hp > 150 ? '#35b653' : '#e8475f'; x.fillRect(750, 586 - E, 100 * G.hp / (500 + 250 * (G.lv || 0)), 8);
+            x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(G.hp > 0 ? '🚪 ' + Math.ceil(G.hp) : '💥', 800, 578 - E); x.fillText('⬇ EXIT', 800, 1032 + E); for (const t of turrets()) hero({x: t.x, y: t.y, ang: t.ang, hp: 1, flash: 0, w: 1, sk: 2, nick: ''})
         }
         function den() {
             const D = s.den, [a, b] = s.dp, closed = s.t < D.cd;
@@ -1421,10 +1431,12 @@
             if (D.who) {x.strokeStyle = '#7fe7ff'; x.lineWidth = 4; x.beginPath(); x.arc(a, b, 66, 0, 7); x.stroke()}
             x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText((closed ? '🔒 ' + Math.ceil(D.cd - s.t) : '🏠 ' + Math.ceil(D.left)) + ' s', a, b + 80)
         }
-        const TOMBS = Array.from({length: 6}, () => [0, 0]);
+        for (let i = 0; i < 10; i++)SPOTS.push([0, 0, i % 2]);
+        const XS = Array.from({length: 16}, () => [0, 0]);
+        const TOMBS = Array.from({length: 12}, () => [0, 0]);
         function scatter() {
-            const got = []; for (let i = 0; i <= SPOTS.length + TOMBS.length; i++) {let a, b, n = 0; do {a = LO + 130 + Math.random() * (SZ - 260); b = LO + 130 + Math.random() * (SZ - 260)} while ((a > 450 && a < 1150 && b > 450 && b < 1150 || got.some(q => Math.hypot(q[0] - a, q[1] - b) < 260)) && ++n < 300); got.push([Math.round(a), Math.round(b)])}
-            SPOTS.forEach((q, i) => {q[0] = got[i][0]; q[1] = got[i][1]}); TOMBS.forEach((q, i) => {q[0] = got[SPOTS.length + 1 + i][0]; q[1] = got[SPOTS.length + 1 + i][1]}); return got[SPOTS.length]
+            const got = []; for (let i = 0; i <= SPOTS.length + TOMBS.length + XS.length; i++) {let a, b, n = 0; do {a = LO + 130 + Math.random() * (SZ - 260); b = LO + 130 + Math.random() * (SZ - 260)} while ((a > 450 && a < 1150 && b > 450 && b < 1150 || CORN.some(q => Math.hypot(q[0] - a, q[1] - b) < 300) || got.some(q => Math.hypot(q[0] - a, q[1] - b) < 260)) && ++n < 300); got.push([Math.round(a), Math.round(b)])}
+            SPOTS.forEach((q, i) => {q[0] = got[i][0]; q[1] = got[i][1]}); XS.forEach((q, i) => {q[0] = got[SPOTS.length + 1 + TOMBS.length + i][0]; q[1] = got[SPOTS.length + 1 + TOMBS.length + i][1]}); TOMBS.forEach((q, i) => {q[0] = got[SPOTS.length + 1 + i][0]; q[1] = got[SPOTS.length + 1 + i][1]}); return got[SPOTS.length]
         }
         const EV = {en: ['The MEGA SLIME is coming!', 'A portal opened in the fortress!', 'Welcome to hell!', 'The sea dimension!'], uk: ['Іде МЕГАСЛАЙМ!', 'У фортеці відкрився портал!', 'Ласкаво просимо в пекло!', 'Морський вимір!'], hr: ['Dolazi MEGA SLUZAVAC!', 'U tvrđavi se otvorio portal!', 'Dobro došli u pakao!', 'Morska dimenzija!']};
         const news = i => {line('👹', EV[lang][i]); sfx(i === 1 ? 300 : 200, i === 1 ? 900 : 40, .8, 'sawtooth', .25)};
@@ -1497,11 +1509,55 @@
                 for (let r = 0; r < 5; r++) {const ids = list.map((v, i) => i).filter(i => lim.filter(l => list[i] > l).length === r).sort((a, b) => list[a] - list[b]); if (!ids.length) continue; head('h3', t.r[r], 'r' + r); for (const i of ids) {els[i].classList.add('c' + r); box.append(els[i])} }
             }
         }
-        const gateMax = () => 500 + 250 * (s.gate.lv || 0), fortCost = () => s.gate.hp <= 0 ? 200 : Math.round(100 * 1.5 ** (s.gate.lv || 0));
+        const gateMax = () => 500 + 250 * (s.gate.lv || 0), fortCost = () => s.gate.hp <= 0 ? 200 : 100 + 50 * (s.gate.lv || 0);
         function fortApply() {if (s.gate.hp > 0) s.gate.lv = (s.gate.lv || 0) + 1; s.gate.hp = gateMax()}
         function fortBuy() {const c = fortCost(); if (!run || s.pts < c) return; s.pts -= c; s.spent += c; if (net && !net.host) s.fr++; else fortApply(); sfx(200, 800, .3, 'square', .12); hud()}
+        const FP = [[650, 700], [950, 700], [650, 940], [950, 940]], PC = ['#ff4d6d', '#ffb300', '#22c55e', '#3b82f6'];
+        function travel() {
+            if (s.t < (s.tp || 0)) return; for (let i = 0; i < 4; i++) {
+                const [fx, fy] = FP[i], [cx, cy] = CORN[i];
+                if (Math.hypot(s.x - fx, s.y - fy) < 28) {s.x = cx + (cx < 800 ? 90 : -90); s.y = cy} else if (Math.hypot(s.x - cx, s.y - cy) < 28) {s.x = fx + (800 - fx) * .4; s.y = fy + (820 - fy) * .4} else continue;
+                s.tp = s.t + 1.5; touch = null; sfx(300, 1100, .3, 'sine', .2); return
+            }
+        }
+        function travelDraw() {
+            for (let i = 0; i < 4; i++)for (const [a, b] of [FP[i], CORN[i]]) {
+                x.save(); x.shadowColor = PC[i]; x.shadowBlur = 20; oval(a, b, 22, 28, PC[i]); x.restore(); oval(a, b, 13, 18, '#1b1033');
+                x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.ellipse(a, b, 17, 23, 0, s.t * 4 + i, s.t * 4 + i + 3); x.stroke(); x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(i + 1, a, b + 5)
+            }
+        }
+        const XC = ['#38bdf8', '#facc15', '#f97316', '#c084fc'], XI = ['⛲', '⛏', '🏹', '🎁'];
+        const XT = {en: ['Healing fountain', 'Gold mine', 'War tower', 'Treasure'], uk: ['Фонтан лікування', 'Золота шахта', 'Бойова вежа', 'Скарб'], hr: ['Fontana za liječenje', 'Rudnik zlata', 'Borbeni toranj', 'Blago']};
+        function coins(n) {bank.d += n; keep(); line('🎁', '+$' + n); sfx(700, 1700, .4, 'triangle', .25)}
+        function extras(dt) {
+            const st = s.st; XS.forEach(([a, b], i) => {
+                const k = i % 4;
+                for (const p of [s, s.f]) {
+                    if (!p || p.hp <= 0 || Math.hypot(p.x - a, p.y - b) > 70) continue;
+                    if (k === 0) p.hp = Math.min(p.max, p.hp + 15 * dt);
+                    if (k === 1) {p.pa = (p.pa || 0) + 10 * dt; const n = p.pa | 0; p.pa -= n; if (p === s) s.pts += n; else p.earned += n}
+                    if (k === 2 && s.t >= (st[i] || 0)) st[i] = s.t + 30;
+                    if (k === 3 && s.t >= (st[i] || 0)) {st[i] = s.t + 90; if (p === s) {s.pts += 50; coins(3)} else {p.earned += 50; p.coins = (p.coins || 0) + 3} }
+                }
+                if (k === 2 && s.t < (st[i] || 0)) {
+                    const c = s.xc || (s.xc = []); c[i] = (c[i] || 0) - dt; if (c[i] > 0) return; let t = null, d = 500; for (const e of s.sl) {const v = Math.hypot(e.x - a, e.y - b); if (v < d) {d = v; t = e} }
+                    if (t) {c[i] = .4; const g = Math.atan2(t.y - b, t.x - a); s.b.push({x: a, y: b - 30, vx: Math.cos(g) * 650, vy: Math.sin(g) * 650 + 30 * 650 / (d || 1), dmg: 15 + s.lvl * 2, own: 2})}
+                }
+            })
+        }
+        function extrasDraw() {
+            XS.forEach(([a, b], i) => {
+                if (Math.abs(a - CX - VW / 2) > VW / 2 + 90 || Math.abs(b - CY - VH / 2) > VH / 2 + 90) return; const k = i % 4, left = (s.st[i] || 0) - s.t;
+                oval(a, b + 16, 56, 22, '#0004'); x.strokeStyle = XC[k] + '88'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 70, 0, 7); x.stroke();
+                if (k === 0) {oval(a, b + 6, 44, 22, '#9aa3ad'); oval(a, b + 2, 36, 16, '#38bdf8'); for (let j = 0; j < 8; j++) {const f = (s.t * 1.5 + j / 8) % 1, g = j * Math.PI / 4; circle(a + Math.cos(g) * 26 * f, b - 26 * Math.sin(f * 3.14) - 4, 3, '#e0f7ff')} }
+                else if (k === 1) {x.fillStyle = '#8b6b47'; x.beginPath(); x.moveTo(a - 44, b + 18); x.lineTo(a - 12, b - 34); x.lineTo(a + 44, b + 18); x.fill(); oval(a, b + 8, 18, 14, '#201409'); for (let j = 0; j < 5; j++)circle(a - 30 + j * 15, b + 18, 5, '#facc15')}
+                else if (k === 2) {x.fillStyle = left > 0 ? '#c2410c' : '#8b9196'; x.fillRect(a - 20, b - 44, 40, 62); x.fillStyle = '#4b5563'; x.fillRect(a - 28, b - 56, 56, 14); circle(a, b - 30, 6, left > 0 ? '#ffe13b' : '#222')}
+                else {const open = left > 0; x.fillStyle = '#7c4a1e'; x.fillRect(a - 24, b - 10, 48, 28); x.fillStyle = open ? '#2a1606' : '#a8662b'; x.fillRect(a - 26, b - (open ? 28 : 22), 52, open ? 8 : 14); x.fillStyle = '#facc15'; x.fillRect(a - 4, b - 12, 8, 12)}
+                x.font = '700 14px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(XI[k] + ' ' + XT[lang][k] + (left > 0 && k > 1 ? ' ' + Math.ceil(left) + ' s' : ''), a, b + 52)
+            })
+        }
         function structures() {
-            tombs(); SPOTS.forEach(([a, b, k], i) => {
+            extrasDraw(); tombs(); SPOTS.forEach(([a, b, k], i) => {
                 const wait = (s.cd[i] || 0) - s.t, on = wait <= 0;
                 oval(a + 6, b + 18, 44, 18, '#0007'); oval(a, b + 12, 40, 18, '#4e534c'); oval(a, b + 6, 34, 15, '#7b8076');
                 for (const d of [-28, 28]) {x.fillStyle = '#62675f'; x.fillRect(a + d - 6, b - 26, 12, 36); oval(a + d, b - 26, 7, 4, '#9aa093')}
@@ -1519,7 +1575,9 @@
             x.save(); x.shadowColor = '#000b'; x.shadowBlur = 10; x.shadowOffsetY = 4; const g = x.createLinearGradient(ox, oy, ox + m, oy + m); g.addColorStop(0, '#e3c178'); g.addColorStop(.5, '#7a5424'); g.addColorStop(1, '#c39a52'); x.fillStyle = g; x.fillRect(ox - 6, oy - 6, m + 12, m + 12); x.restore();
             x.save(); x.beginPath(); x.rect(ox, oy, m, m); x.clip(); x.drawImage(mapImg, ox, oy, m, m); if (s.hell === 2) {x.fillStyle = '#38b6e8b0'; x.fillRect(ox, oy, m, m)} if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(ox, oy, m, m); x.globalCompositeOperation = 'source-over'} if (s.boss === 2 && s.hell < 2) circle(ox + (800 - LO) * k, oy + (800 - LO) * k, 5, '#b44dff');
             x.strokeStyle = '#e8ffd012'; x.lineWidth = 1; for (let i = 1; i < 4; i++) {x.beginPath(); x.moveTo(ox + m * i / 4, oy); x.lineTo(ox + m * i / 4, oy + m); x.moveTo(ox, oy + m * i / 4); x.lineTo(ox + m, oy + m * i / 4); x.stroke()}
-            ox -= LO * k; oy -= LO * k; x.strokeStyle = '#555'; x.lineWidth = 2; for (const [a, b, w, hh] of WALLS) x.strokeRect(ox + a * k, oy + b * k, w * k, hh * k); x.fillStyle = s.gate.hp > 0 ? '#8a5a2b' : '#e8475f'; x.fillRect(ox + 750 * k, oy + 610 * k - 1, 100 * k, 3);
+            ox -= LO * k; oy -= LO * k; x.strokeStyle = '#555'; x.lineWidth = 2; for (const [a, b, w, hh] of WALLS) x.strokeRect(ox + a * k, oy + b * k, w * k, hh * k); x.fillStyle = s.gate.hp > 0 ? '#8a5a2b' : '#e8475f'; x.fillRect(ox + 750 * k, oy + (610 - E) * k - 1, 100 * k, 3);
+            XS.forEach(([a, b], i) => {x.fillStyle = XC[i % 4]; x.fillRect(ox + a * k - 3, oy + b * k - 3, 6, 6)});
+            CORN.forEach(([a, b], i) => circle(ox + a * k, oy + b * k, 5, PC[i]));
             TOMBS.forEach(([a, b], i) => {circle(ox + a * k, oy + b * k, 4, s.woke >> i & 1 ? '#555' : '#8b3fd1')});
             SPOTS.forEach(([a, b, t], i) => {const px = ox + a * k, py = oy + b * k; x.fillStyle = (s.cd[i] || 0) <= s.t ? COL[t] : '#777'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(px, py - 5); x.lineTo(px + 4, py); x.lineTo(px, py + 5); x.lineTo(px - 4, py); x.closePath(); x.fill(); x.stroke()});
             x.font = '12px sans-serif'; x.textAlign = 'center'; x.fillText('🏠', ox + s.dp[0] * k, oy + s.dp[1] * k + 4);
@@ -1532,7 +1590,7 @@
         }
         new ResizeObserver(() => {size(); if (s) draw()}).observe(c);
         function reset() {baseReset(); const B = BONUS[bank.sk]; s.dmg += B[0]; s.max += B[1]; s.hp = s.max}
-        function baseReset() {s = {t: 0, lvl: 1, pts: 0, score: 0, kills: 0, hp: 100, max: 100, spent: 0, f: null, cd: [], got: [0, 0], dp: scatter(), gate: {hp: 500, back: 0}, rv: 0, fr: 0, drops: [], frz: 0, shield: 0, x2: 0, boss: 0, woke: 0, hell: 0, next: 20, mb: 5, myK: 0, fx: [], splat: [], ang: 0, flash: 0, dmg: 10, costD: 30, costH: 30, spawn: 0, cool: 0, x: W / 2, y: H / 2 + 130, den: {who: 0, left: 8, cd: 0}, sl: [], b: []}}
+        function baseReset() {s = {t: 0, lvl: 1, pts: 0, score: 0, kills: 0, hp: 100, max: 100, spent: 0, f: null, cd: [], st: [], myCoins: 0, got: [0, 0], dp: scatter(), gate: {hp: 500, back: 0}, rv: 0, fr: 0, drops: [], frz: 0, shield: 0, x2: 0, boss: 0, woke: 0, hell: 0, next: 20, mb: 5, myK: 0, fx: [], splat: [], ang: 0, flash: 0, dmg: 10, costD: 30, costH: 30, spawn: 0, cool: 0, x: W / 2, y: H / 2 + 130, den: {who: 0, left: 8, cd: 0}, sl: [], b: []}}
         const eHp = () => (20 + (s.lvl - 1) * 8) * (1 + s.hell), eDmg = () => Math.round((5 + (s.lvl - 1) * 2) * (1 + s.hell * .5));
         function hud() {
             $('hpT').textContent = `${T().hp} ${Math.ceil(s.hp)}/${s.max}`;
@@ -1558,7 +1616,7 @@
         }
         function spawn() {
             const who = [s, s.f].filter(p => p && p.hp > 0), c0 = who[Math.random() * who.length | 0] || s; let px, py, n = 0;
-            do {if (inF(c0)) {px = 450 + Math.random() * 700; py = 220 + Math.random() * 260} else {const g = Math.random() * 7, d = 360 + Math.random() * 140; px = clampX(c0.x + Math.cos(g) * d); py = clampY(c0.y + Math.sin(g) * d)} } while ((px > 560 && px < 1040 && py > 580 && py < 1040 || Math.hypot(px - c0.x, py - c0.y) < 300) && ++n < 30);
+            do {if (inF(c0)) {px = 450 + Math.random() * 700; py = 220 - E + Math.random() * 260} else {const g = Math.random() * 7, d = 360 + Math.random() * 140; px = clampX(c0.x + Math.cos(g) * d); py = clampY(c0.y + Math.sin(g) * d)} } while ((px > 560 - E && px < 1040 + E && py > 580 - E && py < 1040 + E || Math.hypot(px - c0.x, py - c0.y) < 300) && ++n < 30);
             s.sl.push({x: px, y: py, hp: eHp(), max: eHp(), dmg: eDmg(), hit: 0, ph: Math.random() * 6, hue: (100 + (s.lvl - 1) * 35) % 360}); mutate(s.sl[s.sl.length - 1])
         }
         const clampX = v => Math.max(LO + 14, Math.min(HI - 14, +v || 0)), clampY = clampX, R = Math.round;
@@ -1566,7 +1624,7 @@
         function control(dt) {
             let dx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), dy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0), l = Math.hypot(dx, dy) || 1;
             if (s.hp <= 0) return false;
-            s.x = clampX(s.x + dx / l * 170 * dt * BONUS[bank.sk][2]); s.y = clampY(s.y + dy / l * 170 * dt * BONUS[bank.sk][2]); collide(s, 14);
+            s.x = clampX(s.x + dx / l * 170 * dt * BONUS[bank.sk][2]); s.y = clampY(s.y + dy / l * 170 * dt * BONUS[bank.sk][2]); collide(s, 14); travel();
             if (s.den.who && s.den.who !== (net && !net.host ? 2 : 1)) {const a = s.x - s.dp[0], b = s.y - s.dp[1], v = Math.hypot(a, b); if (v < 62) {s.x = s.dp[0] + (v ? a / v : 1) * 62; s.y = s.dp[1] + (v ? b / v : 0) * 62} }
             let aim = null;
             if (touch || fire) {let m = 1e9; for (const e of s.sl) {const d = Math.hypot(e.x - s.x, e.y - s.y); if (d < m) {m = d; aim = e} } } else if (mouse.down) aim = {x: mouse.x + CX, y: mouse.y + CY};
@@ -1579,7 +1637,7 @@
         }
         function update(dt) {
             if (net && !net.host) return follow(dt);
-            s.t += dt; s.lvl = 1 + (s.t / 10 | 0); effects(dt);
+            s.t += dt; s.lvl = 1 + (s.t / 10 | 0); effects(dt); fortSync(); turretFire(dt);
             if (control(dt) && s.cool <= 0) {shoot(s, s.dmg, 0); sfx(320, 60, .09, 'square', .07)}
             const f = s.f;
             if (net && f) {
@@ -1596,10 +1654,11 @@
             if (s.boss === 2 && s.hell < 2 && [s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - 800, p.y - 800) < 40)) {toHell(); s.gate.hp = gateMax()}
             if (s.lvl >= s.mb) {if (s.boss || s.mb < s.next) {const hp = (200 + s.lvl * 40) * (1 + s.hell); s.sl.push({x: 800, y: 250, hp, max: hp, dmg: eDmg() * 2, hit: 0, ph: 0, hue: 30, big: 2}); line('👹', 'BOSS ' + s.mb)} s.mb += 5}
             TOMBS.forEach(([a, b], i) => {if (s.woke >> i & 1 || ![s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - a, p.y - b) < 170)) return; s.woke |= 1 << i; const hp = (500 + s.lvl * 60) * (1 + s.hell); s.sl.push({x: a, y: b, hp, max: hp, dmg: eDmg() * 3, hit: 1, ph: i, hue: 260, big: 2}); line('💀', 'BOSS!'); sfx(160, 40, .8, 'sawtooth', .3)});
+            extras(dt);
             s.spawn -= dt; if (s.spawn <= 0) {if (s.sl.length < 40) spawn(); s.spawn = Math.max(net ? .35 : .55, 1.5 - s.lvl * .08)}
             for (const b of s.b) {
                 b.x += b.vx * dt; b.y += b.vy * dt;
-                for (const e of s.sl) if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < (e.big === 1 ? 58 : e.big ? 40 : 20)) {e.hp -= b.dmg; b.dead = true; burst(e.x, e.y, e.hue, e.hp > 0 ? 5 : 18); if (e.hp > 0) sfx(220, 110, .07, 'sine', .15); else {sfx(500, 70, .22, 'sawtooth', .12); died(e); const g = e.big === 1 ? 200 : e.big ? 60 : 8 + s.lvl * 2; if (e.big === 1) {s.boss = 2; news(1)} if (b.own && s.f) {s.f.earned += g; s.f.k = (s.f.k || 0) + 1} else {s.pts += g; addKill()} s.score += g; s.kills++; s.splat.push({x: e.x, y: e.y, hue: e.hue, life: 8})} break}
+                for (const e of s.sl) if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < (e.big === 1 ? 58 : e.big ? 40 : 20)) {e.hp -= b.dmg; b.dead = true; burst(e.x, e.y, e.hue, e.hp > 0 ? 5 : 18); if (e.hp > 0) sfx(220, 110, .07, 'sine', .15); else {sfx(500, 70, .22, 'sawtooth', .12); died(e); const g = e.big === 1 ? 200 : e.big ? 60 : 8 + s.lvl * 2; if (e.big === 1) {s.boss = 2; news(1)} if (b.own === 2 && s.f) s.f.earned += g; if (b.own === 1 && s.f) {s.f.earned += g; s.f.k = (s.f.k || 0) + 1} else {s.pts += g; addKill()} s.score += g; s.kills++; s.splat.push({x: e.x, y: e.y, hue: e.hue, life: 8})} break}
             }
             s.b = s.b.filter(b => !b.dead && b.x > LO && b.x < HI && b.y > LO && b.y < HI);
             s.sl = s.sl.filter(e => e.hp > 0);
@@ -1621,7 +1680,7 @@
             const f = s.f; net.room.presence({
                 h: {
                     to: net.peer, t: +s.t.toFixed(1), o: over, k: s.kills, sc: s.score,
-                    gt: [s.gate.hp, Math.round(s.gate.back), s.gate.lv || 0], m: [SPOTS.map(q => [q[0], q[1]]), s.dp], bs: [s.boss, s.hell], tw: s.woke, tb: TOMBS, dr: s.drops.map(d => [R(d.x), R(d.y), d.t]), fz: s.frz, bu: s.f ? [s.f.shield || 0, s.f.x2 || 0] : [0, 0], q: s.cd, u: f ? f.got : [0, 0], fk: f ? f.k || 0 : 0, sk: bank.sk, e: [s.den.who, +s.den.left.toFixed(1), Math.round(s.den.cd)], c: chatOut, n: nick(), w: bank.w, p: [R(s.x), R(s.y), +s.ang.toFixed(2), R(s.hp), s.max, s.flash > 0 ? 1 : 0], f: f ? [Math.max(0, R(f.hp)), f.earned] : [0, 0],
+                    gt: [s.gate.hp, Math.round(s.gate.back), s.gate.lv || 0], m: [SPOTS.map(q => [q[0], q[1]]), s.dp], ex: XS, st: s.st, co: s.f ? s.f.coins || 0 : 0, bs: [s.boss, s.hell], tw: s.woke, tb: TOMBS, dr: s.drops.map(d => [R(d.x), R(d.y), d.t]), fz: s.frz, bu: s.f ? [s.f.shield || 0, s.f.x2 || 0] : [0, 0], q: s.cd, u: f ? f.got : [0, 0], fk: f ? f.k || 0 : 0, sk: bank.sk, e: [s.den.who, +s.den.left.toFixed(1), Math.round(s.den.cd)], c: chatOut, n: nick(), w: bank.w, p: [R(s.x), R(s.y), +s.ang.toFixed(2), R(s.hp), s.max, s.flash > 0 ? 1 : 0], f: f ? [Math.max(0, R(f.hp)), f.earned] : [0, 0],
                     sl: s.sl.map(e => [R(e.x), R(e.y), R(e.hp), e.max, e.hue, e.big || 0, e.k || 0]), b: s.b.slice(-30).map(b => [R(b.x), R(b.y), R(b.vx), R(b.vy)])
                 }
             }).catch(() => { })
@@ -1645,13 +1704,14 @@
             if (d.bs) {const b = +d.bs[0] || 0; if (b !== s.boss) {s.boss = b; if (b) news(b - 1)} if (+d.bs[1] > s.hell && s.hell < 2) toHell()}
             if (d.tb) d.tb.forEach((q, i) => {if (TOMBS[i]) {TOMBS[i][0] = +q[0]; TOMBS[i][1] = +q[1]} }); s.woke = +d.tw || 0;
             s.drops = (d.dr || []).map(q => ({x: +q[0], y: +q[1], t: BI[+q[2]] ? +q[2] : 0})); s.frz = +d.fz || 0; s.shield = +(d.bu || [])[0] || 0; s.x2 = +(d.bu || [])[1] || 0;
+            if (d.ex) d.ex.forEach((q, i) => {if (XS[i]) {XS[i][0] = +q[0]; XS[i][1] = +q[1]} }); s.st = (d.st || []).map(Number); {const c = Math.min(1e4, +d.co || 0); if (c > s.myCoins) {coins(c - s.myCoins); s.myCoins = c} }
             hear(d.c, s.f.nick); if (d.o) {s.hp = 0; end()}
         }
         function circle(a, b, r, col) {x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
         function oval(a, b, rx, ry, col) {x.fillStyle = col; x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fill()}
         function burst(a, b, hue, n) {while (n--) {const g = Math.random() * 7, v = 40 + Math.random() * 160; s.fx.push({x: a, y: b, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 1.5 + Math.random() * 3, hue, life: .3 + Math.random() * .4})} }
-        const decor = Array.from({length: 8000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
-        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 5000 - 1700, b = d.y * 5000 - 1700; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
+        const decor = Array.from({length: 15000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
+        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 7000 - 2700, b = d.y * 7000 - 2700; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
         function building(a, b, t) {
             oval(a + 8, b + 14, 52, 18, '#0004'); if (t === 1) {x.fillStyle = '#b9bcb2'; x.fillRect(a - 22, b - 70, 44, 84); x.fillStyle = '#8f9389'; for (let i = -22; i < 22; i += 16)x.fillRect(a + i, b - 80, 10, 12); x.fillStyle = '#3a2a1a'; x.fillRect(a - 8, b - 6, 16, 20)}
             else if (t === 2) {x.fillStyle = '#d9a86c'; x.fillRect(a - 34, b - 28, 68, 42); x.fillStyle = '#b4483a'; x.beginPath(); x.moveTo(a - 44, b - 28); x.lineTo(a, b - 62); x.lineTo(a + 44, b - 28); x.fill(); x.fillStyle = '#5a3a20'; x.fillRect(a - 9, b - 12, 18, 26)}
@@ -1690,7 +1750,7 @@
         function draw() {
             const d = devicePixelRatio || 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); camera(); x.save(); x.translate(-CX, -CY); x.beginPath(); x.rect(LO, LO, SZ, SZ); x.clip(); ground();
             for (const m of s.splat) {x.globalAlpha = Math.min(.55, m.life / 6); oval(m.x, m.y, 20, 12, `hsl(${m.hue} 70% 30%)`); circle(m.x + 22, m.y + 5, 4, `hsl(${m.hue} 70% 30%)`); circle(m.x - 19, m.y - 10, 3, `hsl(${m.hue} 70% 30%)`)} x.globalAlpha = 1;
-            fort(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(LO, LO, SZ, SZ); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); den(); structures(); drawDrops(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
+            fort(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(LO, LO, SZ, SZ); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); travelDraw(); den(); structures(); drawDrops(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
             for (const e of [...s.sl].sort((a, b) => a.y - b.y)) slime(e);
             if (s.f) hero(s.f); hero(s); for (const f of s.fx) circle(f.x, f.y, f.r, `hsl(${f.hue} 75% 55%)`); x.restore(); minimap()
         }
