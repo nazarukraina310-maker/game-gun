@@ -1747,12 +1747,32 @@
             const g = x.createRadialGradient(-3, -3, 1, 0, 0, 9); g.addColorStop(0, k[1]); g.addColorStop(1, k[2]); circle(0, 0, 8.5, g);
             if (p.flash > 0) {x.shadowColor = '#ffb020'; x.shadowBlur = 20; oval(38, 3.5, 9, 4, '#ffe08a')} x.restore(); x.font = '700 12px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(p === s ? nick() : p.nick || '', p.x, p.y - 24)
         }
+        function shine(e) {
+            const z = (e.k ? SIZE[e.k] : 1) * (e.big ? (e.big === 1 ? 3 : 2) : 1); x.save(); x.translate(e.x, e.y); x.scale(z, z);
+            const g = x.createRadialGradient(-6, -8, 1, 0, 0, 20); g.addColorStop(0, '#ffffffb0'); g.addColorStop(.35, '#ffffff20'); g.addColorStop(.75, '#0000'); g.addColorStop(1, '#00000060');
+            x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 19, 16, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(-8, -9, 4, 2.2, -.6, 0, 7); x.fill(); x.restore()
+        }
+        function glow(a, b, r, col) {const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, col); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2)}
+        function lights() {
+            x.save(); x.globalCompositeOperation = 'lighter';
+            for (const b of s.b.slice(-30)) glow(b.x, b.y, 16, '#ffb02e80');
+            for (const p of [s, s.f]) if (p && p.hp > 0) {glow(p.x, p.y, 90, '#ffe8a826'); if (p.flash > 0) glow(p.x + Math.cos(p.ang) * 34, p.y + Math.sin(p.ang) * 34, 46, '#ffd36bcc')}
+            x.restore()
+        }
+        function mood() {
+            x.save(); x.setTransform(1, 0, 0, 1, 0, 0); const w = c.width, h = c.height, R_ = Math.hypot(w, h) / 2;
+            const g = x.createRadialGradient(w / 2, h / 2, R_ * .35, w / 2, h / 2, R_); g.addColorStop(0, '#0000'); g.addColorStop(1, s.hell === 1 ? '#2a0000b0' : s.hell === 2 ? '#001a3ab0' : '#04140c99'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+            if (s.hp > 0 && s.hp < s.max * .3) {const q = x.createRadialGradient(w / 2, h / 2, R_ * .4, w / 2, h / 2, R_); q.addColorStop(0, '#0000'); q.addColorStop(1, '#d0001a88'); x.fillStyle = q; x.fillRect(0, 0, w, h)}
+            x.fillStyle = s.hell === 1 ? '#ff8a3c99' : s.hell === 2 ? '#bfeaff88' : '#fff6b077';
+            for (let i = 0; i < 30; i++) {const a = ((i * 137 + s.t * (6 + i % 5) + Math.sin(s.t + i) * 20) % 1000) / 1000 * w, b = (1 - ((i * 271 + s.t * (10 + i % 7)) % 1000) / 1000) * h; x.beginPath(); x.arc(a, b, (1 + i % 3) * (devicePixelRatio || 1) * .8, 0, 7); x.fill()}
+            x.restore()
+        }
         function draw() {
             const d = devicePixelRatio || 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); camera(); x.save(); x.translate(-CX, -CY); x.beginPath(); x.rect(LO, LO, SZ, SZ); x.clip(); ground();
             for (const m of s.splat) {x.globalAlpha = Math.min(.55, m.life / 6); oval(m.x, m.y, 20, 12, `hsl(${m.hue} 70% 30%)`); circle(m.x + 22, m.y + 5, 4, `hsl(${m.hue} 70% 30%)`); circle(m.x - 19, m.y - 10, 3, `hsl(${m.hue} 70% 30%)`)} x.globalAlpha = 1;
             fort(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(LO, LO, SZ, SZ); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); travelDraw(); den(); structures(); drawDrops(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
-            for (const e of [...s.sl].sort((a, b) => a.y - b.y)) slime(e);
-            if (s.f) hero(s.f); hero(s); for (const f of s.fx) circle(f.x, f.y, f.r, `hsl(${f.hue} 75% 55%)`); x.restore(); minimap()
+            for (const e of [...s.sl].sort((a, b) => a.y - b.y)) {slime(e); shine(e)}
+            if (s.f) hero(s.f); hero(s); for (const f of s.fx) circle(f.x, f.y, f.r, `hsl(${f.hue} 75% 55%)`); lights(); x.restore(); mood(); minimap()
         }
         function end() {
             run = false; s.hp = 0; sfx(330, 55, .9, 'triangle', .3); best = Math.max(best, s.score); try {localStorage.setItem('slimeBest', best)} catch (e) { }
@@ -1938,7 +1958,7 @@
             }
             else if (window.Peer) startPeer();
         }
-        
+
         function startPeer() {
             if (!me) return; const p = up = new Peer(uid(me)), again = () => setTimeout(() => {if (up === p && p.destroyed) startPeer()}, 5000);
             p.on('error', e => {if (e.type === 'peer-unavailable') {if (String(e.message).includes(DIR)) {dirConn = null; claim()} } else if (p.destroyed) {dirConn = null; again(); render()} });
@@ -2024,6 +2044,81 @@
             $('mPlay').onclick = () => {['mo1', 'mo2', 'moB'].forEach((id, i) => $(id).textContent = TX[lang][i]); $('menu').hidden = true; $('modes').hidden = false};
             $('mo1').onclick = () => toGame(false); $('mo2').onclick = () => toGame(true);
             $('moB').onclick = () => {$('modes').hidden = true; $('menu').hidden = false};
+        })();
+    </script>
+    <style>
+        .gi {
+            display: inline-block;
+            width: 1.35em;
+            height: 1.35em;
+            vertical-align: -.3em;
+            background: center/contain no-repeat;
+            overflow: hidden;
+            white-space: nowrap;
+            text-indent: -99em;
+            text-shadow: none
+        }
+
+        .brand>svg {
+            width: min(420px, 100%);
+            height: auto;
+            border-radius: 22px;
+            box-shadow: 0 8px 24px #0008
+        }
+
+        #mo1,
+        #mo2 {
+            width: min(420px, 100%);
+            min-height: 150px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            background-size: cover !important;
+            background-position: center !important;
+            border: 3px solid #fff8;
+            font-size: 24px
+        }
+    </style>
+    <script>
+        (() => {
+            const S = d => `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+            const F = d => `<path d="${d}" fill="#fff"/>`;
+            const G = {
+                '🔊': ['#2b8cff', F('M5 9h3l5-4v14l-5-4H5z') + S('M16 9q3 3 0 6')], '🔇': ['#7c83a8', F('M5 9h3l5-4v14l-5-4H5z') + S('M15 9l5 6M20 9l-5 6')],
+                '🎯': ['#f4511e', S('M12 4v4M12 16v4M4 12h4M16 12h4M12 7a5 5 0 1 0 .1 0')], '➤': ['#22a45a', F('M5 5l15 7-15 7 3-7z')], '✔ ✓ ✅': ['#22a45a', S('M6 12l4 4 8-9')], '❌': ['#e01e5a', S('M7 7l10 10M17 7L7 17')],
+                '☰': ['#5a2fd0', S('M6 7h12M6 12h12M6 17h12')], '💵': ['#e8a400', S('M12 6v12M15 8H11a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9')], '🌐': ['#1679e8', S('M12 5a7 7 0 1 0 .1 0M5 12h14M12 5q-6 7 0 14M12 5q6 7 0 14')],
+                '🏰': ['#8a5a2b', F('M5 19V7h3v3h2V7h4v3h2V7h3v12h-5v-4h-4v4z')], '⬆': ['#22a45a', S('M12 19V6M7 11l5-5 5 5')], '⬇': ['#1679e8', S('M12 5v13M7 13l5 5 5-5')],
+                '🔫': ['#444b6e', F('M4 8h16v5h-8l-2 6H6l2-6H4z')], '🚪': ['#8a5a2b', S('M7 20V5h10v15M14 12v1')], '💥': ['#ff8a00', F('M12 3l2 6 6-2-3 5 4 4-6 1-1 5-3-4-5 3 1-6-4-3 6-2z')],
+                '🔒': ['#5a2fd0', F('M6 11h12v9H6z') + S('M9 11V8a3 3 0 0 1 6 0v3')], '🏠': ['#c2562b', F('M4 12l8-7 8 7h-3v7H7v-7z')],
+                '👹 💀': ['#b3123b', F('M12 4a8 7 0 0 0-5 12v4h10v-4a8 7 0 0 0-5-12z') + '<circle cx="9" cy="11" r="2" fill="#b3123b"/><circle cx="15" cy="11" r="2" fill="#b3123b"/>'],
+                '💤': ['#3b4aa8', S('M5 9h6l-6 7h6M14 5h5l-5 6h5')], '❤ ✚': ['#e01e5a', F('M12 20S4 15 4 9a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z')],
+                '🛡': ['#1679e8', F('M12 3l8 3v6q-1 6-8 9-7-3-8-9V6z')], '❄': ['#17a5c9', S('M12 4v16M5 8l14 8M19 8L5 16')], '📋': ['#6b6f9c', S('M7 6h10v14H7zM10 4h4M10 11h4M10 15h4')],
+                '⛲': ['#17a5c9', F('M12 3q7 9 7 12a7 6 0 0 1-14 0q0-3 7-12z')], '⛏': ['#8a5a2b', S('M5 9q7-7 14 0M12 6v14')], '🏹': ['#c2562b', S('M6 18L18 6M11 6h7v7M5 15l4 4')],
+                '🎁': ['#c026d3', S('M5 10h14v10H5zM4 10h16M12 10v10M12 10q-7-8 0 0 7-8 0 0')], '⚔': ['#555d85', S('M5 5l12 12M19 5L7 17M5 19l3-3M19 19l-3-3')], '🔧': ['#555d85', S('M6 18l8-8M14 10a4 4 0 0 0 5-5l-3 3-2-2 3-2a4 4 0 0 0-5 5')],
+                '📷': ['#5a2fd0', S('M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 .1 0')], '🔍': ['#1679e8', S('M10 5a5.5 5.5 0 1 0 .1 0M15 15l5 5')],
+                '🟢': ['#2fd16b', ''], '🔴': ['#ff3b5c', ''], '⚫': ['#3a3f55', ''], '🕓': ['#6b6f9c', S('M12 6v6l4 3')], '📎': ['#6b6f9c', S('M9 8v8a3 3 0 0 0 6 0V7a2 2 0 0 0-4 0v9')], '🗑': ['#e01e5a', S('M6 8h12l-1 12H7zM4 8h16M10 5h4')]
+            };
+            const uri = s => 'data:image/svg+xml,' + encodeURIComponent(s), icons = {};
+            for (const k in G) {const [c, g] = G[k]; const u = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="7" fill="${c}" stroke="#fff" stroke-opacity=".6"/>${g}</svg>`); for (const e of k.split(' ')) icons[e] = u}
+            const re = new RegExp('((?:' + Object.keys(icons).join('|') + ')\\uFE0F?)', 'u');
+            function swap(n) {
+                if (n.nodeType === 1) {if (!n.matches('script,style,.gi,.msg,#log,input')) [...n.childNodes].forEach(swap); return }
+                if (n.nodeType !== 3 || !n.parentElement || n.parentElement.closest('script,style,.gi,.msg,#log,svg') || !re.test(n.data)) return;
+                const parts = n.data.split(re).map((p, i) => {if (i % 2 === 0) return p; const s = document.createElement('span'); s.className = 'gi'; s.textContent = p; s.style.backgroundImage = `url("${icons[p.replace('\uFE0F', '')]}")`; return s});
+                n.replaceWith(...parts)
+            }
+            swap(document.body);
+            new MutationObserver(l => l.forEach(m => m.type === 'characterData' ? swap(m.target) : m.addedNodes.forEach(swap))).observe(document.body, {childList: true, subtree: true, characterData: true});
+            const imgs = {}, draw = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (t, a, b, ...r) {const k = String(t).replace('\uFE0F', ''); if (!icons[k]) return draw.call(this, t, a, b, ...r); const i = imgs[k] || (imgs[k] = Object.assign(new Image, {src: icons[k]})), z = (parseFloat((this.font.match(/([\d.]+)px/) || [])[1]) || 16) * 1.2; if (i.complete) this.drawImage(i, this.textAlign === 'center' ? a - z / 2 : a, b - z * .8, z, z)};
+            const slime = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="22" rx="34" ry="7" fill="#0006"/><path d="M-32 18C-34 0-18-4-12-18C-6-30 10-30 17-15C23-3 36 2 32 18C20 26-20 26-32 18Z" fill="${c}" stroke="#08150f" stroke-width="3"/><ellipse cx="-12" cy="-8" rx="6" ry="9" fill="#fff8" transform="rotate(35 -12 -8)"/><circle cx="-8" cy="3" r="5" fill="#fff"/><circle cx="11" cy="3" r="5" fill="#fff"/><circle cx="-7" cy="4" r="2.6"/><circle cx="10" cy="4" r="2.6"/><path d="M-6 13q7 6 14 0" fill="none" stroke="#08150f" stroke-width="2.5"/></g>`;
+            const hero = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="42" rx="24" ry="6" fill="#0006"/><path d="M-12 20l-5 22h10l5-16 6 16h10l-6-24z" fill="#333a20"/><path d="M-16-10q16-10 30 0l-2 32h-26z" fill="#8a9560" stroke="#08150f" stroke-width="3"/><circle cy="-22" r="13" fill="#e0ac82"/><path d="M-15-24q2-18 18-15 12 3 12 15z" fill="#56633c" stroke="#08150f" stroke-width="3"/><path d="M0 0h34v9H14l-3 10H4l2-12H0z" fill="#20242e"/><path d="M36 4l20-9-7 9 9 8z" fill="#ffd36b"/></g>`;
+            const art = (sky, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="k${sky[0].slice(1)}" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="220" fill="url(#k${sky[0].slice(1)})"/><circle cx="320" cy="50" r="28" fill="#ffe9a8"/><path d="M0 150V90h18v14h14V90h18v36h30V70l22-24 22 24v56h40v-22h16v46z" fill="#0b0f2a99"/><path d="M0 165q100-35 200-5t200-10v70H0z" fill="#163d2b"/>${body}</svg>`;
+            const logo = document.querySelector('.brand>svg');
+            if (logo) logo.outerHTML = art(['#241454', '#ff7a59'], hero(105, 150, 1.15) + slime(265, 170, 1.2, '#63c934') + slime(345, 150, .8, '#b44dff') + slime(208, 148, .55, '#38b6e8'));
+            const cover = (id, a) => {const b = document.getElementById(id); if (b) b.style.setProperty('background', `url("${uri(a)}") center/cover`, 'important')};
+            cover('mo1', art(['#0f2a55', '#2fb6a8'], hero(100, 135, 1.2) + slime(290, 150, 1.3, '#63c934')));
+            cover('mo2', art(['#3b0d4f', '#ff5a7a'], hero(80, 135, 1.1) + hero(160, 148, 1) + slime(315, 148, 1.3, '#ff9a3c')));
         })();
     </script>
 </body>
