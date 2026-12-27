@@ -1383,7 +1383,7 @@
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
         const CORN = [[-2400, -2400], [4000, -2400], [-2400, 4000], [4000, 4000]];
-        const LO = -2700, HI = 4300, SZ = 7000, DIR = 'slimeshooter-directory-v1'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
+        const LO = -2700, HI = 4300, SZ = 7000, DIR = 'slimeshooter-directory-v2'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
         function size() {const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; VW = r.width; VH = r.height; W = H = 1600; x.setTransform(d, 0, 0, d, 0, 0)}
         function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= SZ ? LO + (SZ - view) / 2 : Math.max(LO, Math.min(HI - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
         const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], COL = ['#ff5a3c', '#4dff88'];
@@ -1936,8 +1936,17 @@
                     })
                 } catch (e) { }
             }
-            else if (window.Peer) {up = new Peer(uid(me)); up.on('error', e => {if (e.type === 'peer-unavailable' && String(e.message).includes(DIR)) {dirConn = null; claim()} }); up.on('disconnected', () => setTimeout(() => {if (up && !up.destroyed && up.disconnected) up.reconnect()}, 2000)); up.on('open', render); up.on('connection', c => c.on('data', d => onData(d, c)))}
+            else if (window.Peer) startPeer();
         }
+        
+        function startPeer() {
+            if (!me) return; const p = up = new Peer(uid(me)), again = () => setTimeout(() => {if (up === p && p.destroyed) startPeer()}, 5000);
+            p.on('error', e => {if (e.type === 'peer-unavailable') {if (String(e.message).includes(DIR)) {dirConn = null; claim()} } else if (p.destroyed) {dirConn = null; again(); render()} });
+            p.on('disconnected', () => setTimeout(() => {if (!p.destroyed && p.disconnected) p.reconnect()}, 2000));
+            p.on('close', again); p.on('open', render);
+            p.on('connection', c => {c.on('open', () => {adopt(c); flush()}); c.on('data', async d => {await onData(d, c); adopt(c)})});
+        }
+        function adopt(c) {const k = Object.keys(book).find(k => uid(book[k].n) === c.peer); if (!k || !c.open || (conns[k] && conns[k].open)) return; conns[k] = c; c.on('close', render); if (!c.sent) sendProf(c); render()}
         function queue(k, text, id, kind) {book[k].m.push([1, text, Date.now(), id, kind, 1]); book[k].m = book[k].m.slice(-50); saveBook(); dial(k); flush()}
         const newId = () => me + Date.now() + Math.random().toString(36).slice(2, 7);
         async function attach(k, file) {
@@ -1955,10 +1964,12 @@
         let dirPeer = null, dirConn = null, dirNames = [], lastQ = ''; const regs = new Map();
         function claim() {
             if (dirPeer || !me) return; const d = dirPeer = new Peer(DIR); d.on('error', () => {d.destroy(); if (dirPeer === d) dirPeer = null});
-            d.on('connection', cn => cn.on('data', m => {regs.set(cn.peer, {n: String(m && m.n || '').slice(0, 12), at: Date.now()}); cn.send(listNames())}))
+            d.on('connection', cn => cn.on('data', m => {regs.set(cn.peer, {n: String(m && m.n || '').slice(0, 12), at: Date.now()}); learn(m && m.k); cn.send({on: listNames(), all: known()})}))
         }
         function listNames() {for (const [id, r] of regs) if (Date.now() - r.at > 10000) regs.delete(id); return [myName(), ...[...regs.values()].map(r => r.n)]}
-        function tick() {if (!up || !up.open || !me) return; if (dirPeer && dirPeer.open) setNames(listNames()); else if (dirConn && dirConn.open) dirConn.send({n: myName()}); else {const cn = dirConn = up.connect(DIR); if (!cn) return; cn.on('open', () => cn.send({n: myName()})); cn.on('data', l => {if (Array.isArray(l)) setNames(l.slice(0, 200))})} }
+        const known = () => Object.values(load('slimeKnown:' + me, {}));
+        function learn(l) {if (!Array.isArray(l)) return; const was = known().join('|'); remember(l.slice(0, 300)); if (was !== known().join('|') && tab === 'new' && !open) search(lastQ)}
+        function tick() {if (!up || !up.open || !me) return; if (dirPeer && dirPeer.open) setNames(listNames()); else if (dirConn && dirConn.open) dirConn.send({n: myName(), k: known()}); else {const cn = dirConn = up.connect(DIR); if (!cn) return; cn.on('open', () => cn.send({n: myName(), k: known()})); cn.on('data', l => {if (l && Array.isArray(l.on)) {learn(l.all); setNames(l.on.slice(0, 200))} })} }
         let here = new Set();
         function remember(list) {const kn = load('slimeKnown:' + me, {}); let changed = false; for (const n of list) {const m = String(n).trim().slice(0, 12), k = key(m); if (m.length > 1 && k !== me && kn[k] !== m && Object.keys(kn).length < 300) {kn[k] = m; changed = true} } if (changed) store('slimeKnown:' + me, kn); return kn}
         function setNames(l) {remember(l); const was = dirNames.join('|'); dirNames = l.map(n => String(n).slice(0, 12)); if (was !== dirNames.join('|') && tab === 'new' && !open) search(lastQ)}
@@ -1967,14 +1978,14 @@
             const q = key(value.slice(0, 12)), all = new Map(); lastQ = value;
             const names = lobbyR ? lobbyR.peers().filter(p => !p.sameTab).map(p => String(p.presence.n || '')) : dirNames;
             here = new Set(names.map(n => key(n.trim().slice(0, 12)))); for (const n of [...names, ...Object.values(remember(names)), ...Object.values(book).map(c => c.n)]) {const m = String(n).trim().slice(0, 12), k = key(m); if (m.length > 1 && k !== me && k.includes(q) && !all.has(k)) all.set(k, m)}
-            if (q.length > 1 && q !== me && !all.has(q)) all.set(q, value.trim().slice(0, 12)); found = [...all.values()]; if (up && up.open) for (const n of found.slice(0, 20)) {const k = key(n); if (!conns[k]) {const c = up.connect(uid(n)); if (c) wire(k, c)} } render()
+            if (q.length > 1 && q !== me && !all.has(q)) all.set(q, value.trim().slice(0, 12)); found = [...all.values()].sort((a, b) => here.has(key(b)) - here.has(key(a))); if (up && up.open) for (const n of found.slice(0, 20)) {const k = key(n); if (!conns[k]) {const c = up.connect(uid(n)); if (c) wire(k, c)} } render()
         }
         function render(force) {
             if ($('im').hidden) return; if (!force && tab === 'me' && document.activeElement && document.activeElement.tagName === 'INPUT' && $('view').contains(document.activeElement)) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = ''; $('tabs').style.display = open ? 'none' : ''; $('im').classList.toggle('talk', !!open);
             $('tMenu').textContent = T_.menu; $('tFr').textContent = T_.fr; $('tNew').textContent = T_.neu; let inp = null;
             if (tab === 'me') {const big = avatar(), f = el('input'), pick = el('button', '📷 ' + P[lang][0]), rm = el('button', P[lang][1]); big.classList.add('big'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; f.onchange = () => upload(f.files[0]); pick.onclick = () => f.click(); rm.onclick = () => {store('slimeAv:' + me, ''); shareProf(); showMe(); render()}; v.append(big, el('h2', accs[me].n), f, pick, rm, el('p', note)); settings(v)}
             else if (tab === 'new') {
-                const S = {en: ['Search', 'Searching…', 'No user found. They must be online.'], uk: ['Шукати', 'Шукаю…', 'Користувача не знайдено. Він має бути в мережі.'], hr: ['Traži', 'Tražim…', 'Korisnik nije pronađen. Mora biti na mreži.']}[lang];
+                const S = {en: ['Search', 'Searching…', 'No user found.'], uk: ['Шукати', 'Шукаю…', 'Користувача не знайдено.'], hr: ['Traži', 'Tražim…', 'Korisnik nije pronađen.']}[lang];
                 inp = el('input'); inp.placeholder = T_.nick; inp.maxLength = 12; const b = el('button', '🔍 ' + S[0]); b.onclick = () => search(inp.value); inp.onkeydown = e => {if (e.key === 'Enter') search(inp.value)}; v.append(inp, b, el('p', (lobbyR || (up && up.open) ? '🟢 ' : '🔴 ') + (lobbyR || (up && up.open) ? T_.on : T_.off) + ' · ' + accs[me].n));
                 if (found === 'wait') v.append(el('p', S[1])); else if (found && !found.length) v.append(el('p', S[2])); else for (const n of found || []) {const r = el('button', '', 'fr'); const info = el('span', n + ' · ' + (Object.hasOwn(book, key(n)) ? '✔' : '+ ' + T_.add)); info.append(el('small', (here.has(key(n)) || online(key(n)) ? '🟢 ' + T_.on : '⚫ ' + T_.off) + ((profs()[key(n)] || {}).bio ? ' · ' + profs()[key(n)].bio : ''))); r.append(face(key(n), n), info); r.onclick = () => {contact(n); saveBook(); tab = 'fr'; render()}; v.append(r)}
             }
