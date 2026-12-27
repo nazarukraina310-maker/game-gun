@@ -1513,7 +1513,9 @@
         function fortApply() {if (s.gate.hp > 0) s.gate.lv = (s.gate.lv || 0) + 1; s.gate.hp = gateMax()}
         function fortBuy() {const c = fortCost(); if (!run || s.pts < c) return; s.pts -= c; s.spent += c; if (net && !net.host) s.fr++; else fortApply(); sfx(200, 800, .3, 'square', .12); hud()}
         const FP = [[650, 700], [950, 700], [650, 940], [950, 940]], PC = ['#ff4d6d', '#ffb300', '#22c55e', '#3b82f6'];
+        const P2 = [[800, 1750, 3600, 1800, '#00e5ff'], [-150, 800, 1800, 3600, '#ff3df2'], [1750, 250, -2200, 1800, '#b6ff3d'], [800, -200, 1200, -2200, '#ffffff']];
         function travel() {
+            if (s.t >= (s.tp || 0)) for (const [a, b, c_, d] of P2) if (Math.hypot(s.x - a, s.y - b) < 30) {s.x = c_; s.y = d; s.tp = s.t + 1.5; touch = null; sfx(300, 1100, .3, 'sine', .2); return}
             if (s.t < (s.tp || 0)) return; for (let i = 0; i < 4; i++) {
                 const [fx, fy] = FP[i], [cx, cy] = CORN[i];
                 if (Math.hypot(s.x - fx, s.y - fy) >= 28) continue; s.x = cx; s.y = cy;
@@ -1563,12 +1565,48 @@
             if (!open && (s.wasOpen || lv > (s.wasLv || 0))) {wipe(inFort); for (const e of s.sl) if (e.big && inFort(e)) e.y = 620 - E - 80}
             s.wasOpen = open; s.wasLv = lv;
             const m = s.bomb; if (!m || s.t < m.at) return;
-            const hit = e => Math.hypot(e.x - m.x, e.y - m.y) <= 5000; wipe(hit); for (const e of s.sl) if (e.big && hit(e)) e.hp = Math.max(1, e.hp - e.max / 4);
+            const hit = e => Math.hypot(e.x - m.x, e.y - m.y) <= 5000; for (const e of s.sl) if (hit(e)) e.hp /= 2;
             burst(m.x, m.y, 30, 80); sfx(160, 30, .9, 'sawtooth', .35); s.boomAt = s.t; s.boomX = m.x; s.boomY = m.y; s.bomb = null
         }
         function bombDraw() {
             const m = s.bomb; if (m) {circle(m.x, m.y, 16, '#14161f'); circle(m.x + 9, m.y - 14, 5 + Math.sin(s.t * 20) * 2, '#ffb02e'); x.fillStyle = '#fff'; x.font = '700 16px Rubik,sans-serif'; x.textAlign = 'center'; x.fillText(Math.max(1, Math.ceil(m.at - s.t)), m.x, m.y + 6)}
             const a = s.t - s.boomAt; if (a >= 0 && a < .8) {x.save(); x.globalAlpha = 1 - a / .8; x.strokeStyle = '#ffb02e'; x.lineWidth = 40; x.beginPath(); x.arc(s.boomX, s.boomY, a / .8 * 900, 0, 7); x.stroke(); x.restore()}
+        }
+        let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        const PROPS = Array.from({length: 520}, () => [-2600 + rnd() * 6800, -2600 + rnd() * 6800, rnd()]).filter(([a, b]) => !(a > 350 && a < 1500 && b > 350 && b < 1250) && !P2.some(p => Math.hypot(p[0] - a, p[1] - b) < 120 || Math.hypot(p[2] - a, p[3] - b) < 120));
+        const FIRES = [[250, 1500], [1900, 900], [-900, -300], [2600, 2000]], BARRELS = [[450, 1350], [1200, 1450], [300, 350], [1500, 650], [800, 2100], [-400, 1100]];
+        const LAIRS = [[2300, -900, 195, {uk: 'Крижаний король', en: 'Ice King', hr: 'Ledeni kralj'}], [-1300, 2300, 12, {uk: 'Лавовий велетень', en: 'Lava Giant', hr: 'Lavini div'}], [2000, 2600, 95, {uk: 'Отруйна матка', en: 'Toxic Queen', hr: 'Otrovna kraljica'}]];
+        let tile, stone;
+        function makeTile(base, dots) {const k = document.createElement('canvas'); k.width = k.height = 256; const g = k.getContext('2d'); if (base) {g.fillStyle = base; g.fillRect(0, 0, 256, 256)} for (let i = 0; i < 2600; i++) {const a = rnd() * 256, b = rnd() * 256; g.strokeStyle = dots[i % dots.length]; g.lineWidth = 1 + rnd(); g.beginPath(); g.moveTo(a, b); g.lineTo(a + rnd() * 4 - 2, b - 2 - rnd() * 6); g.stroke()} return x.createPattern(k, 'repeat')}
+        function ball(a, b, r, light, dark) {const g = x.createRadialGradient(a - r * .4, b - r * .4, r * .1, a, b, r); g.addColorStop(0, light); g.addColorStop(1, dark); x.fillStyle = g; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
+        const seen_ = (a, b) => Math.abs(a - CX - VW / 2) < VW / 2 + 140 && Math.abs(b - CY - VH / 2) < VH / 2 + 140;
+        function textures() {
+            tile = tile || makeTile(null, ['#1d4a1f66', '#8fce5a55', '#d8c48a33', '#0b2a1244']); x.fillStyle = tile; x.fillRect(CX, CY, VW, VH);
+            for (const [a, b, r] of PROPS) {if (!seen_(a, b)) continue;
+                if (r < .55) {const z = 30 + r * 50; oval(a + z * .5, b + z * .6, z, z * .6, '#0006'); x.fillStyle = '#5a3a1e'; x.fillRect(a - 6, b - 4, 12, z); for (const [i, j] of [[-.5, 0], [.5, .05], [0, -.45], [0, .1]]) ball(a + i * z, b + j * z - 8, z * .65, '#6fb552', '#123d1d')}
+                else if (r < .8) {const z = 10 + (r - .55) * 90; oval(a + 6, b + z * .6, z * 1.2, z * .5, '#0006'); ball(a, b, z, '#c9ced4', '#3c424b'); ball(a + z * .8, b + z * .3, z * .55, '#b4bac2', '#343a42')}
+                else if (r < .9) {x.fillStyle = '#8d877a'; for (let i = 0; i < 3; i++) {const h = 20 + (i * 37 + r * 900) % 50; oval(a + i * 26 + 6, b + 6, 16, 7, '#0005'); x.fillStyle = i % 2 ? '#a39c8c' : '#7d776b'; x.fillRect(a + i * 26 - 9, b - h, 18, h)}}
+                else {for (const [i, h] of [[-12, 30], [0, 48], [13, 26]]) {x.fillStyle = r > .95 ? '#57e6ffdd' : '#c77dffdd'; x.beginPath(); x.moveTo(a + i - 9, b); x.lineTo(a + i, b - h); x.lineTo(a + i + 9, b); x.fill()} glow(a, b - 15, 55, r > .95 ? '#57e6ff44' : '#c77dff44')}
+            }
+        }
+        function stones() {stone = stone || makeTile('#6f747c', ['#3d424a', '#a9afb8', '#585e66']); for (const [a, b, w, h] of WALLS) {x.fillStyle = stone; x.fillRect(a, b, w, h); x.strokeStyle = '#2a2e35'; x.lineWidth = 2; x.strokeRect(a, b, w, h)}}
+        function world(dt) {
+            if (net && !net.host) return;
+            for (const [a, b] of FIRES) if (Math.hypot(s.x - a, s.y - b) < 80 && s.hp > 0) s.hp = Math.min(s.max, s.hp + 8 * dt);
+            const br = s.br || (s.br = []);
+            BARRELS.forEach(([a, b], i) => {if (s.t < (br[i] || 0)) return; if (!s.b.some(q => Math.hypot(q.x - a, q.y - b) < 24)) return; br[i] = s.t + 30; burst(a, b, 25, 50); sfx(160, 30, .6, 'sawtooth', .3); for (const e of s.sl) if (Math.hypot(e.x - a, e.y - b) < 220) e.hp = Math.max(1, e.hp - (e.big ? 150 : 9999))});
+            const la = s.la || (s.la = []);
+            LAIRS.forEach(([a, b, hue, nm], i) => {if (s.t < (la[i] || 0) || Math.hypot(s.x - a, s.y - b) > 450 || s.sl.some(e => e.lair === i)) return; const hp = (700 + s.lvl * 80) * (1 + s.hell); la[i] = s.t + 120; s.sl.push({x: a, y: b, hp, max: hp, dmg: eDmg() * 3, hit: 0, ph: i, hue, big: 2, lair: i, nm: nm[lang], cd: s.t + 4}); line('💀', nm[lang]); sfx(160, 40, .8, 'sawtooth', .3)});
+            for (const e of [...s.sl]) {if (e.lair === undefined || s.t < e.cd) continue; e.cd = s.t + 5; burst(e.x, e.y, e.hue, 30);
+                if (e.lair === 2) for (const d of [-60, 60]) s.sl.push({x: e.x + d, y: e.y, hp: eHp(), max: eHp(), dmg: eDmg(), hit: 0, ph: d, hue: 95});
+                else if (e.lair === 1) {if (Math.hypot(s.x - e.x, s.y - e.y) < 230 && !(s.shield > s.t)) s.hp = Math.max(1, s.hp - 15)}
+                else e.hp = Math.min(e.max, e.hp + e.max * .08)}
+        }
+        function worldDraw() {
+            for (const [a, b, c_, d, col] of P2) {x.save(); x.shadowColor = col; x.shadowBlur = 25; oval(a, b, 30, 40, col); x.restore(); oval(a, b, 20, 30, '#0d0a20'); x.strokeStyle = col; x.lineWidth = 3; for (let i = 0; i < 3; i++) {x.beginPath(); x.ellipse(a, b, 17 - i * 5, 26 - i * 7, 0, s.t * 4 + i * 2, s.t * 4 + i * 2 + 4); x.stroke()}}
+            for (const [a, b] of FIRES) {oval(a, b + 8, 30, 12, '#3b2a1a'); for (let i = -1; i < 2; i++) oval(a + i * 9, b - 8 - Math.sin(s.t * 9 + i * 2) * 4, 7, 18 - Math.abs(i) * 5, i ? '#ff6a00' : '#ffd23c'); glow(a, b, 100, '#ff9a2e44')}
+            BARRELS.forEach(([a, b], i) => {if (s.br && s.t < s.br[i]) return; oval(a + 6, b + 16, 18, 8, '#0006'); const g = x.createLinearGradient(a - 15, 0, a + 15, 0); g.addColorStop(0, '#5c0f0f'); g.addColorStop(.4, '#e8492f'); g.addColorStop(1, '#4a0b0b'); x.fillStyle = g; x.fillRect(a - 15, b - 20, 30, 38); x.fillStyle = '#222'; x.fillRect(a - 15, b - 11, 30, 4); x.fillRect(a - 15, b + 6, 30, 4)});
+            x.font = '700 18px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; for (const e of s.sl) if (e.nm) x.fillText(e.nm, e.x, e.y - 68);
         }
         function extras(dt) {
             const st = s.st; XS.forEach(([a, b], i) => {
@@ -1696,7 +1734,7 @@
             if (s.boss === 2 && s.hell < 2 && [s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - 800, p.y - 800) < 40)) {toHell(); s.gate.hp = gateMax()}
             if (s.lvl >= s.mb) {if (s.boss || s.mb < s.next) {const hp = (200 + s.lvl * 40) * (1 + s.hell); s.sl.push({x: 800, y: 250, hp, max: hp, dmg: eDmg() * 2, hit: 0, ph: 0, hue: 30, big: 2}); line('👹', 'BOSS ' + s.mb)} s.mb += 5}
             TOMBS.forEach(([a, b], i) => {if (s.woke >> i & 1 || ![s, s.f].some(p => p && p.hp > 0 && Math.hypot(p.x - a, p.y - b) < 170)) return; s.woke |= 1 << i; const hp = (500 + s.lvl * 60) * (1 + s.hell); s.sl.push({x: a, y: b, hp, max: hp, dmg: eDmg() * 3, hit: 1, ph: i, hue: 260, big: 2}); line('💀', 'BOSS!'); sfx(160, 40, .8, 'sawtooth', .3)});
-            extras(dt); gag(dt); fixes();
+            extras(dt); gag(dt); fixes(); world(dt);
             s.spawn -= dt; if (s.spawn <= 0) {if (s.sl.length < 40) spawn(); s.spawn = Math.max(net ? .35 : .55, 1.5 - s.lvl * .08)}
             for (const b of s.b) {
                 b.x += b.vx * dt; b.y += b.vy * dt;
@@ -1810,9 +1848,9 @@
             x.restore()
         }
         function draw() {
-            const d = devicePixelRatio || 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); camera(); x.save(); x.translate(-CX, -CY); x.beginPath(); x.rect(LO, LO, SZ, SZ); x.clip(); ground();
+            const d = devicePixelRatio || 1; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.restore(); camera(); x.save(); x.translate(-CX, -CY); x.beginPath(); x.rect(LO, LO, SZ, SZ); x.clip(); ground(); textures();
             for (const m of s.splat) {x.globalAlpha = Math.min(.55, m.life / 6); oval(m.x, m.y, 20, 12, `hsl(${m.hue} 70% 30%)`); circle(m.x + 22, m.y + 5, 4, `hsl(${m.hue} 70% 30%)`); circle(m.x - 19, m.y - 10, 3, `hsl(${m.hue} 70% 30%)`)} x.globalAlpha = 1;
-            fort(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(LO, LO, SZ, SZ); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); travelDraw(); den(); structures(); gagDraw(); bombDraw(); drawDrops(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
+            fort(); stones(); worldDraw(); if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(LO, LO, SZ, SZ); x.globalCompositeOperation = 'source-over'} if (s.hell === 2) sea(); portal(); travelDraw(); den(); structures(); gagDraw(); bombDraw(); drawDrops(); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = '#ffd36b'; for (const b of s.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
             for (const e of [...s.sl].sort((a, b) => a.y - b.y)) {slime(e); shine(e)}
             if (s.f) hero(s.f); hero(s); for (const f of s.fx) circle(f.x, f.y, f.r, `hsl(${f.hue} 75% 55%)`); lights(); x.restore(); mood(); minimap()
         }
@@ -2039,8 +2077,8 @@
         function search(value) {
             const q = key(value.slice(0, 12)), all = new Map(); lastQ = value;
             const names = lobbyR ? lobbyR.peers().filter(p => !p.sameTab).map(p => String(p.presence.n || '')) : dirNames;
-            here = new Set(names.map(n => key(n.trim().slice(0, 12)))); for (const n of [...names, ...Object.values(remember(names)), ...Object.values(book).map(c => c.n)]) {const m = String(n).trim().slice(0, 12), k = key(m); if (m.length > 1 && k !== me && k.includes(q) && !all.has(k)) all.set(k, m)}
-            if (q.length > 1 && q !== me && !all.has(q)) all.set(q, value.trim().slice(0, 12)); found = [...all.values()].sort((a, b) => here.has(key(b)) - here.has(key(a))); if (up && up.open) for (const n of found.slice(0, 20)) {const k = key(n); if (!conns[k]) {const c = up.connect(uid(n)); if (c) wire(k, c)} } render()
+            here = new Set(names.map(n => key(n.trim().slice(0, 12)))); for (const n of [...names, ...Object.values(remember(names))]) {const m = String(n).trim().slice(0, 12), k = key(m); if (m.length > 1 && k !== me && k.includes(q) && !all.has(k)) all.set(k, m)}
+            found = [...all.values()].sort((a, b) => here.has(key(b)) - here.has(key(a))); if (up && up.open) for (const n of found.slice(0, 20)) {const k = key(n); if (!conns[k]) {const c = up.connect(uid(n)); if (c) wire(k, c)} } render()
         }
         function render(force) {
             if ($('im').hidden) return; if (!force && tab === 'me' && document.activeElement && document.activeElement.tagName === 'INPUT' && $('view').contains(document.activeElement)) return; const T_ = t(), v = $('view'); const typed = (v.querySelector('input') || {}).value || '', had = document.activeElement && v.contains(document.activeElement); v.textContent = ''; $('tabs').style.display = open ? 'none' : ''; $('im').classList.toggle('talk', !!open);
@@ -2132,6 +2170,12 @@ cover('mo1',art(['#0f2a55','#2fb6a8'],hero(100,135,1.2)+slime(290,150,1.3,'#63c9
 cover('mo2',art(['#3b0d4f','#ff5a7a'],hero(80,135,1.1)+hero(160,148,1)+slime(315,148,1.3,'#ff9a3c')));
 })();
 </script>
+<style>
+body,.page{background:radial-gradient(circle at 50% 0,#1f5c55,#0b1f2e 55%,#05080f)!important}
+.page>button,.btns button,#co button,#over>button,#chatOpen,.shop button,#pause,#lang,#snd,#pad button{background:linear-gradient(#2fa58f,#12564f)!important;border:2px solid #e8c56a!important}
+#mPlay,#start,#fire,.shop #bombB{background:linear-gradient(#f0a53a,#a83b12)!important}
+#field{border-color:#e8c56a!important}
+</style>
 </body>
 
 </html>
