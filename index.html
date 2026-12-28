@@ -1808,7 +1808,7 @@
         function send(over) {
             const f = s.f; net.room.presence({
                 h: {
-                    to: net.peer, z: {pet: petOn(), sp: s.sp, rp: s.rp, win: s.win, wave: s.wave, em: s.em, ty: s.sl.map((e, i) => e.ty ? [i, e.ty] : 0).filter(Boolean), gc: s.gc, cc: s.cc, chest: s.chest, bomb: s.bomb, at: s.boomAt, bx: s.boomX, by: s.boomY, br: s.br, gcd: s.gcd, vis: s.vis, tg: s.tg, eb: s.eb, nm: s.sl.map((e, i) => e.nm ? [i, e.nm] : 0).filter(Boolean)}, t: +s.t.toFixed(1), o: over, k: s.kills, sc: s.score,
+                    to: net.peer, z: {heart: s.heart, pet: petOn(), sp: s.sp, rp: s.rp, win: s.win, wave: s.wave, em: s.em, ty: s.sl.map((e, i) => e.ty ? [i, e.ty] : 0).filter(Boolean), gc: s.gc, cc: s.cc, chest: s.chest, bomb: s.bomb, at: s.boomAt, bx: s.boomX, by: s.boomY, br: s.br, gcd: s.gcd, vis: s.vis, tg: s.tg, eb: s.eb, nm: s.sl.map((e, i) => e.nm ? [i, e.nm] : 0).filter(Boolean)}, t: +s.t.toFixed(1), o: over, k: s.kills, sc: s.score,
                     gt: [s.gate.hp, Math.round(s.gate.back), s.gate.lv || 0], m: [SPOTS.map(q => [q[0], q[1]]), s.dp], ex: XS, st: s.st, co: s.f ? s.f.coins || 0 : 0, bs: [s.boss, s.hell], tw: s.woke, tb: TOMBS, dr: s.drops.map(d => [R(d.x), R(d.y), d.t]), fz: s.frz, bu: s.f ? [s.f.shield || 0, s.f.x2 || 0] : [0, 0], q: s.cd, u: f ? f.got : [0, 0], fk: f ? f.k || 0 : 0, sk: bank.sk, e: [s.den.who, +s.den.left.toFixed(1), Math.round(s.den.cd)], c: chatOut, n: nick(), w: bank.w, p: [R(s.x), R(s.y), +s.ang.toFixed(2), R(s.hp), s.max, s.flash > 0 ? 1 : 0], f: f ? [Math.max(0, R(f.hp)), f.earned] : [0, 0],
                     sl: s.sl.map(e => [R(e.x), R(e.y), R(e.hp), e.max, e.hue, e.big || 0, e.k || 0]), b: s.b.slice(-30).map(b => [R(b.x), R(b.y), R(b.vx), R(b.vy)])
                 }
@@ -1834,7 +1834,7 @@
             if (d.tb) d.tb.forEach((q, i) => {if (TOMBS[i]) {TOMBS[i][0] = +q[0]; TOMBS[i][1] = +q[1]} }); s.woke = +d.tw || 0;
             s.drops = (d.dr || []).map(q => ({x: +q[0], y: +q[1], t: BI[+q[2]] ? +q[2] : 0})); s.frz = +d.fz || 0; s.shield = +(d.bu || [])[0] || 0; s.x2 = +(d.bu || [])[1] || 0;
             if (d.ex) d.ex.forEach((q, i) => {if (XS[i]) {XS[i][0] = +q[0]; XS[i][1] = +q[1]} }); s.st = (d.st || []).map(Number); {const c = Math.min(1e4, +d.co || 0); if (c > s.myCoins) {coins(c - s.myCoins); s.myCoins = c} }
-            {const z = d.z || {}; s.f.em = z.em; s.f.pet = z.pet; s.sp = z.sp; s.rp = z.rp; s.win = z.win; s.wave = z.wave; for (const [i, v] of z.ty || []) if (s.sl[i]) s.sl[i].ty = v; s.gc = z.gc; s.cc = z.cc; s.chest = z.chest; s.bomb = z.bomb || null; s.boomAt = z.at; s.boomX = z.bx; s.boomY = z.by; s.br = z.br; s.gcd = z.gcd; s.vis = z.vis; s.tg = z.tg || []; s.eb = z.eb || []; for (const [i, n] of z.nm || []) if (s.sl[i]) s.sl[i].nm = String(n); s.myFk = +d.fk || 0}
+            {const z = d.z || {}; s.f.em = z.em; s.f.pet = z.pet; s.heart = z.heart; s.sp = z.sp; s.rp = z.rp; s.win = z.win; s.wave = z.wave; for (const [i, v] of z.ty || []) if (s.sl[i]) s.sl[i].ty = v; s.gc = z.gc; s.cc = z.cc; s.chest = z.chest; s.bomb = z.bomb || null; s.boomAt = z.at; s.boomX = z.bx; s.boomY = z.by; s.br = z.br; s.gcd = z.gcd; s.vis = z.vis; s.tg = z.tg || []; s.eb = z.eb || []; for (const [i, n] of z.nm || []) if (s.sl[i]) s.sl[i].nm = String(n); s.myFk = +d.fk || 0}
             hear(d.c, s.f.nick); if (d.o) {s.hp = 0; end()}
         }
         function circle(a, b, r, col) {x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
@@ -2527,6 +2527,57 @@ const baseFx = fxDraw;
 fxDraw = function () {
   for (const q of s.b) if (q.vx !== undefined) {const g = x.createLinearGradient(q.x, q.y, q.x - q.vx * .06, q.y - q.vy * .06); g.addColorStop(0, '#fff3b0'); g.addColorStop(1, '#ff8a0000'); x.strokeStyle = g; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x - q.vx * .06, q.y - q.vy * .06); x.stroke()}
   baseFx(); for (const p of [s, s.f]) {const id = p === s ? pets.on : p && p.pet; if (!p || !PETS[id]) continue; x.save(); x.translate(p.x - 44, p.y + 18 + Math.sin(s.t * 6) * 3); drawPet(x, id, s.t); x.restore()}};
+})();
+</script>
+<style>
+#field{position:fixed!important;inset:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:1}
+#c{width:100%!important;height:100%!important;display:block}
+#field>.bar{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top,0px));width:130px;height:11px!important;margin:0;z-index:3}
+#field>.row{position:absolute;left:8px;z-index:3;display:flex;gap:4px;margin:0;pointer-events:none;font-size:11px;top:calc(26px + env(safe-area-inset-top,0px))}
+#field>#enemyT{top:calc(50px + env(safe-area-inset-top,0px));opacity:.85}
+#hpT{display:none!important}
+#field #log{top:80px}
+#side{position:absolute;right:8px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:3;display:grid;grid-template-columns:repeat(2,68px);gap:5px}
+html body:not(#_):not(#__) #side button{position:static!important;width:68px!important;height:44px!important;min-height:0!important;margin:0;padding:2px!important;font-size:9.5px!important;line-height:1.15;border-radius:12px!important;overflow:hidden}
+html body:not(#_):not(#__) #setB{position:absolute!important;right:10px;top:calc(min(132px,34vw) + 22px);z-index:7;width:44px!important;height:44px!important;font-size:20px;border-radius:50%!important}
+#sets{left:auto!important;right:60px!important;top:calc(min(132px,34vw) + 22px)!important;z-index:7;min-width:180px}
+#over,#pm{z-index:8}
+#chat{position:absolute;left:8px;right:156px;bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:4;margin:0}
+html body:not(#_) #cards{right:156px;bottom:112px;flex-direction:column;left:auto;width:120px}
+html body:not(#_) #cards button{min-height:40px}
+#hurt{position:absolute;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 90px 30px #ff1030;opacity:0;transition:opacity .25s}
+html body:not(#_):not(#__) :is(#side button,#pad button,#setB){background:#0d1626d9!important;color:#fff!important;opacity:1}
+html body:not(#_):not(#__) #side button:disabled{opacity:.6}
+html body:not(#_):not(#__) #side #bombB:not(:disabled){background:linear-gradient(135deg,#ff8a3d,#ff3d71)!important}
+#field>.row>*{background:#0d1626cc!important;color:#fff!important}
+#field>.row{max-width:calc(100% - min(132px,34vw) - 30px);flex-wrap:wrap}
+#field>#enemyT{top:calc(72px + env(safe-area-inset-top,0px));font-size:10px}
+#field>#enemyT>*{padding:3px 8px}
+#field #log{top:122px!important}
+@media (max-height:560px){#side{grid-template-columns:repeat(4,68px);bottom:104px}}
+</style>
+<script>
+(() => {
+const $_ = id => document.getElementById(id), field = $_('field');
+const bar = document.querySelector('.bar'), top_ = $_('hpT').parentElement;
+const side = document.createElement('div'); side.id = 'side';
+for (const id of ['upD', 'upH', 'fortB', 'bombB', 'elB', 'rideB', 'superB', 'waveB', 'emB', 'dashB']) side.append($_(id));
+const sets = $_('sets'); sets.prepend($_('lang'), $_('snd'), $_('pause'));
+const full = document.createElement('button'); sets.append(full);
+full.onclick = () => {if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { })};
+$_('pause').addEventListener('click', () => sets.hidden = true);
+const hurt = document.createElement('div'); hurt.id = 'hurt';
+field.append(hurt, bar, top_, $_('enemyT'), side, $_('setB'), $_('chat'));
+let hp = 0;
+setInterval(() => {const v = {uk: 'На весь екран', en: 'Full screen', hr: 'Cijeli zaslon'}[lang]; if (full.textContent !== v) full.textContent = v;
+  if (!s) return; if (run && s.hp < hp - .5) {hurt.style.opacity = .8; setTimeout(() => hurt.style.opacity = 0, 180)} hp = s.hp}, 100);
+// falling hearts
+const baseBoss = boss;
+boss = function (dt) {baseBoss(dt); if (s.t >= (s.nh || (s.nh = 25))) {s.nh = s.t + 25; s.heart = {x: s.x + 150, y: s.y - 120}; collide(s.heart, 30)}
+  const h = s.heart; if (!h) return; const p = [s, s.f].find(p => p && p.hp > 0 && p.hp < p.max && Math.hypot(p.x - h.x, p.y - h.y) < 45); if (p) {p.hp = Math.min(p.max, p.hp + p.max * .3); s.heart = null}};
+const baseFx = fxDraw;
+fxDraw = function () {baseFx(); const h = s.heart; if (!h) return; const z = 1 + Math.sin(s.t * 6) * .12; glow(h.x, h.y, 50, '#ff3b6b99'); x.save(); x.translate(h.x, h.y); x.scale(z, z); x.fillStyle = '#ff2d5f'; x.beginPath(); x.moveTo(0, 14); x.bezierCurveTo(-28, -4, -12, -24, 0, -8); x.bezierCurveTo(12, -24, 28, -4, 0, 14); x.fill(); x.restore()};
+addEventListener('resize', () => size()); setTimeout(() => size(), 100);
 })();
 </script>
 </body>
