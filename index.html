@@ -1560,7 +1560,7 @@
             x.restore()
         }
         function inFort(e) {return e.x > 600 - E && e.x < 1000 + E && e.y > 620 - E && e.y < 1000 + E}
-        function wipe(test) {s.sl = s.sl.filter(e => {if (e.big || !test(e)) return true; const g = 8 + s.lvl * 2; burst(e.x, e.y, e.hue, 8); s.pts += g; s.score += g; s.kills++; addKill(); return false})}
+        function wipe(test) {s.sl = s.sl.filter(e => {if (e.big || !test(e)) return true; const g = 8 + s.lvl * 2; e.hp = 0; burst(e.x, e.y, e.hue, 8); s.pts += g; s.score += g; s.kills++; addKill(); return false})}
         function placeBomb() {if (!run || paused || s.bomb || s.pts < 100) return; s.pts -= 100; s.spent += 100; if (net && !net.host) {s.bm = (s.bm || 0) + 1; return} s.bomb = {x: s.x, y: s.y, at: s.t + 3}; sfx(500, 200, .2, 'square', .15)}
         $('bombB').onclick = placeBomb;
         addEventListener('keydown', e => {if (e.code === 'Digit3' && e.target.tagName !== 'INPUT') placeBomb()});
@@ -1569,12 +1569,12 @@
             if (!open && (s.wasOpen || lv > (s.wasLv || 0))) {wipe(inFort); for (const e of s.sl) if (e.big && inFort(e)) e.y = 620 - E - 80}
             s.wasOpen = open; s.wasLv = lv;
             const m = s.bomb; if (!m || s.t < m.at) return;
-            const hit = e => Math.hypot(e.x - m.x, e.y - m.y) <= 5000; for (const e of s.sl) if (hit(e)) e.hp /= 2;
+            const hit = e => Math.hypot(e.x - m.x, e.y - m.y) <= 200; for (const e of s.sl) if (e.big && hit(e)) e.hp /= 2; wipe(hit);
             burst(m.x, m.y, 30, 80); sfx(160, 30, .9, 'sawtooth', .35); s.boomAt = s.t; s.boomX = m.x; s.boomY = m.y; s.bomb = null
         }
         function bombDraw() {
-            const m = s.bomb; if (m) {circle(m.x, m.y, 16, '#14161f'); circle(m.x + 9, m.y - 14, 5 + Math.sin(s.t * 20) * 2, '#ffb02e'); x.fillStyle = '#fff'; x.font = '700 16px Rubik,sans-serif'; x.textAlign = 'center'; x.fillText(Math.max(1, Math.ceil(m.at - s.t)), m.x, m.y + 6)}
-            const a = s.t - s.boomAt; if (a >= 0 && a < .8) {x.save(); x.globalAlpha = 1 - a / .8; x.strokeStyle = '#ffb02e'; x.lineWidth = 40; x.beginPath(); x.arc(s.boomX, s.boomY, a / .8 * 900, 0, 7); x.stroke(); x.restore()}
+            const m = s.bomb; if (m) {x.strokeStyle = '#ff5a3caa'; x.lineWidth = 3; x.setLineDash([10, 9]); x.beginPath(); x.arc(m.x, m.y, 200, 0, 7); x.stroke(); x.setLineDash([]); circle(m.x, m.y, 16, '#14161f'); circle(m.x + 9, m.y - 14, 5 + Math.sin(s.t * 20) * 2, '#ffb02e'); x.fillStyle = '#fff'; x.font = '700 16px Rubik,sans-serif'; x.textAlign = 'center'; x.fillText(Math.max(1, Math.ceil(m.at - s.t)), m.x, m.y + 6)}
+            const a = s.t - s.boomAt; if (a >= 0 && a < .8) {x.save(); x.globalAlpha = 1 - a / .8; x.strokeStyle = '#ffb02e'; x.lineWidth = 40; x.beginPath(); x.arc(s.boomX, s.boomY, a / .8 * 200, 0, 7); x.stroke(); x.restore()}
         }
         let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
         const PROPS = Array.from({length: 520}, () => [-2600 + rnd() * 6800, -2600 + rnd() * 6800, rnd()]).filter(([a, b]) => !(a > 350 && a < 1500 && b > 350 && b < 1250) && !P2.some(p => Math.hypot(p[0] - a, p[1] - b) < 120 || Math.hypot(p[2] - a, p[3] - b) < 120));
@@ -2316,6 +2316,33 @@ const baseMood = mood;
 mood = function () {baseMood(); const p = s.t % 120; if (p <= 70) return; const a = Math.min(1, (p - 70) / 8, (120 - p) / 8) * .65, w = c_().width, h = c_().height;
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0); const g = x.createRadialGradient(w / 2, h / 2, w * .12, w / 2, h / 2, w * .7); g.addColorStop(0, '#02062000'); g.addColorStop(1, `rgba(2,6,32,${Math.max(0, a)})`); x.fillStyle = g; x.fillRect(0, 0, w, h); x.restore()};
 const c_ = () => x.canvas;
+})();
+</script>
+<script>
+(() => {
+const now = () => performance.now() / 1000;
+// living slimes: squash, stretch, angry brows
+const squash = (e, draw) => {const z = (e.k ? SIZE[e.k] : 1) * (e.big ? (e.big === 1 ? 3 : 2) : 1), w = Math.sin(now() * 8 + (e.ph || 0)) * .09; x.save(); x.translate(e.x, e.y + 14 * z); x.scale(1 + w, 1 - w); x.translate(-e.x, -e.y - 14 * z); draw(e); x.restore(); return z};
+const baseSlime = slime, baseShine = shine;
+slime = e => {squash(e, baseSlime)};
+shine = e => {const z = squash(e, baseShine); if (Math.hypot(e.x - s.x, e.y - s.y) < 170) {x.strokeStyle = '#14100c'; x.lineWidth = 2.5 * z; x.lineCap = 'round'; x.beginPath(); x.moveTo(e.x - 11 * z, e.y - 10 * z); x.lineTo(e.x - 3 * z, e.y - 6 * z); x.moveTo(e.x + 11 * z, e.y - 10 * z); x.lineTo(e.x + 3 * z, e.y - 6 * z); x.stroke()}};
+// splats, dust, smoke, sparks
+let parts = [], prev = [], boom = null, px = 0, py = 0, last = now(), game = 0;
+const add = (a, b, vx, vy, r, col, life, grow) => {if (parts.length < 260) parts.push({a, b, vx, vy, r, col, t: 0, life, grow: grow || 0})};
+const baseFx = fxDraw;
+fxDraw = function () {
+  const n = now(), dt = Math.min(.05, n - last); last = n; if (s.t < game) {parts = []; prev = []} game = s.t;
+  for (const o of prev) if (!s.sl.some(e => Math.hypot(e.x - o.a, e.y - o.b) < 30)) {const col = `hsl(${o.h} 70% 45%)`; add(o.a, o.b, 0, 0, 20, col, 4); for (let i = 0; i < 9; i++) add(o.a, o.b, Math.cos(i * .7) * (60 + i * 9), Math.sin(i * .7) * (60 + i * 9), 5, col, .6)}
+  prev = s.sl.map(e => ({a: e.x, b: e.y, h: e.hue}));
+  if (Math.hypot(s.x - px, s.y - py) > 1 && Math.random() < .35) add(s.x, s.y + 14, (Math.random() - .5) * 20, -8, 4, '#d8c9a0', .5, 14); px = s.x; py = s.y;
+  if (s.boomAt !== undefined && s.boomAt !== boom && s.t - s.boomAt < 1) {boom = s.boomAt; for (let i = 0; i < 60; i++) {const a = Math.random() * 7, v = 40 + Math.random() * 280; add(s.boomX, s.boomY, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? 5 : 14, i % 3 ? '#ffb02e' : '#55514c', .5 + Math.random(), i % 3 ? 0 : 30)} add(s.boomX, s.boomY, 0, 0, 90, '#fff3c4', .25, 300)}
+  parts = parts.filter(p => (p.t += dt) < p.life);
+  for (const p of parts) {p.a += p.vx * dt; p.b += p.vy * dt; p.vx *= .94; p.vy *= .94; x.globalAlpha = Math.max(0, 1 - p.t / p.life) * .85; circle(p.a, p.b, p.r + p.grow * p.t, p.col)}
+  x.globalAlpha = 1; baseFx();
+};
+// screen shake
+const baseGround = ground;
+ground = function () {if (!full && s) {const a = s.t - s.boomAt; if (a >= 0 && a < .5) {const k = (.5 - a) * 30; x.translate((Math.random() - .5) * k, (Math.random() - .5) * k)}} baseGround()};
 })();
 </script>
 </body>
