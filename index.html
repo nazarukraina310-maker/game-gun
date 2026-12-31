@@ -1772,7 +1772,7 @@
             if (net && f) {
                 const q = net.room.peers().find(p => p.peer === net.peer);
                 if (!q) {s.f = null; net.peer = null} else {
-                    const g = q.presence.g || [], max = Math.min(1e5, +g[5] || 100); f.nick = String(g[6] || '').slice(0, 12); hear(g[7], f.nick); f.sk = SKINS[+g[8]] ? +g[8] : 0; f.w = WEAPONS[+g[9]] ? +g[9] : 0; f.pet = +g[18]; f.el = +g[14] || 0; if ((+g[16] || 0) > (f.sq || 0)) {f.sq = +g[16]; s.sreq = true} if ((+g[17] || 0) > (f.wq || 0)) {f.wq = +g[17]; s.wreq = true} f.em = g[15]; f.pk = (Array.isArray(g[13]) ? g[13] : [0, 0, 0]).map(v => Math.min(20, +v || 0)); if ((+g[12] || 0) > (f.bm || 0)) {f.bm = +g[12]; if (!s.bomb) s.bomb = {x: f.x, y: f.y, at: s.t + 3}} if ((+g[11] || 0) > (f.fr || 0)) {f.fr = +g[11]; fortApply()} if ((+g[10] || 0) > (f.rv || 0)) {f.rv = +g[10]; if (s.hp <= 0) {s.hp = s.max; s.shield = s.t + 3} }
+                    const g = q.presence.g || [], max = Math.min(1e5, +g[5] || 100); f.nick = String(g[6] || '').slice(0, 12); hear(g[7], f.nick); f.sk = SKINS[+g[8]] ? +g[8] : 0; f.w = WEAPONS[+g[9]] ? +g[9] : 0; f.pet = +g[18]; f.tl = +g[19] || 0; f.el = +g[14] || 0; if ((+g[16] || 0) > (f.sq || 0)) {f.sq = +g[16]; s.sreq = true} if ((+g[17] || 0) > (f.wq || 0)) {f.wq = +g[17]; s.wreq = true} f.em = g[15]; f.pk = (Array.isArray(g[13]) ? g[13] : [0, 0, 0]).map(v => Math.min(20, +v || 0)); if ((+g[12] || 0) > (f.bm || 0)) {f.bm = +g[12]; if (!s.bomb) s.bomb = {x: f.x, y: f.y, at: s.t + 3}} if ((+g[11] || 0) > (f.fr || 0)) {f.fr = +g[11]; fortApply()} if ((+g[10] || 0) > (f.rv || 0)) {f.rv = +g[10]; if (s.hp <= 0) {s.hp = s.max; s.shield = s.t + 3} }
                     if (max > f.max) {f.hp += max - f.max; f.max = max}
                     f.cool -= dt; f.flash -= dt;
                     if (f.hp > 0) {f.x = clampX(g[0]); f.y = clampY(g[1]); f.ang = +g[2] || 0; if (g[3] && f.cool <= 0) shoot(f, +g[4] || 10, 1)}
@@ -1819,7 +1819,7 @@
             const q = net.room.peers().find(p => p.peer === net.peer), d = q && q.presence.h;
             if (!d) {msg = 'left'; s.hp = 0; return end()}
             const aiming = control(dt); if (aiming && s.cool <= 0) {s.cool = WEAPONS[bank.w].cd; s.flash = .06; sfx(320, 60, .09, 'square', .07)}
-            net.room.presence({g: [R(s.x), R(s.y), +s.ang.toFixed(2), aiming ? 1 : 0, s.dmg, s.max, nick(), chatOut, bank.sk, bank.w, s.rv, s.fr, s.bm || 0, s.pk || [0, 0, 0], s.el || 0, s.em || null, s.sq || 0, s.wq || 0, petOn()]}).catch(() => { });
+            net.room.presence({g: [R(s.x), R(s.y), +s.ang.toFixed(2), aiming ? 1 : 0, s.dmg, s.max, nick(), chatOut, bank.sk, bank.w, s.rv, s.fr, s.bm || 0, s.pk || [0, 0, 0], s.el || 0, s.em || null, s.sq || 0, s.wq || 0, petOn(), myTitle()]}).catch(() => { });
             const hp = +d.f[0] || 0; if (hp < s.hp && s.t > .5) sfx(120, 45, .2, 'sawtooth', .22); if (+d.k > s.kills) sfx(500, 70, .22, 'sawtooth', .12);
             s.t = +d.t || 0; s.lvl = 1 + (s.t / 10 | 0); s.hp = hp; s.kills = +d.k || 0; s.score = +d.sc || 0; s.pts = (+d.f[1] || 0) - s.spent;
             const m = d.p; s.f = {x: +m[0], y: +m[1], ang: +m[2], hp: +m[3], max: +m[4], flash: +m[5], nick: String(d.n || '').slice(0, 12)};
@@ -1875,7 +1875,7 @@
             x.strokeStyle = '#c99572'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -11); x.lineTo(15, 2); x.moveTo(2, 11); x.lineTo(9, 5); x.stroke();
             const wp = WEAPONS[p === s ? bank.w : p.w || 0]; x.fillStyle = wp.c; x.fillRect(6, 1, wp.len + 4, 5); x.fillStyle = '#6b4a2b'; x.fillRect(2, 2, 10, 5); x.fillStyle = '#777d80'; x.fillRect(14, 2, 16, 1);
             const g = x.createRadialGradient(-3, -3, 1, 0, 0, 9); g.addColorStop(0, k[1]); g.addColorStop(1, k[2]); circle(0, 0, 8.5, g); gear(p === s ? bank.sk : p.sk || 0, k);
-            if (p.flash > 0) {x.shadowColor = '#ffb020'; x.shadowBlur = 20; oval(38, 3.5, 9, 4, '#ffe08a')} x.restore(); x.font = '700 12px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; x.fillText(p === s ? nick() : p.nick || '', p.x, p.y - 24)
+            if (p.flash > 0) {x.shadowColor = '#ffb020'; x.shadowBlur = 20; oval(38, 3.5, 9, 4, '#ffe08a')} x.restore(); x.font = '700 12px Rubik,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#10301c'; window.drawName && drawName(p, p === s)
         }
         function gear(i, k) {for (const d of [-11, 11]) {oval(-1, d, 6, 5, k[2]); oval(0, d, 4, 3.5, k[1])} const h = i % 4;
             if (h === 0) {x.strokeStyle = k[2]; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 6, -1.8, 1.8); x.stroke()} else if (h === 1) {x.fillStyle = '#7ff6ff'; x.fillRect(3, -5, 4, 10)} else if (h === 2) {for (const d of [-6, 6]) {x.fillStyle = '#f4e3b0'; x.beginPath(); x.moveTo(-2, d); x.lineTo(5, d * 2); x.lineTo(3, d * .7); x.fill()}} else {for (const d of [-4, 0, 4]) circle(3, d, 2, '#ffd23c')}}
@@ -2630,6 +2630,77 @@ async function start() {
 btn.onclick = () => {btn.blur(); on ? stop() : start()};
 show('🔇 Голос вимкнено');
 setInterval(() => {const play = !!(net && net.on && run); btn.style.display = play ? 'block' : 'none'; if (!play && on) stop()}, 500);
+})();
+</script>
+<style>
+#gb{display:block;margin:8px auto;padding:10px 16px;border-radius:14px;border:0;background:#157a3d;color:#fff;font:bold 14px sans-serif}
+#grp{position:fixed;inset:0;z-index:30;background:#0d1426;color:#fff;font:14px sans-serif;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 20px}
+#grp[hidden]{display:none}#grp>div{max-width:480px;margin:auto}
+#grp button,#grp input{font:inherit;padding:10px;border-radius:10px;border:1px solid #ffffff40;background:#1b2745;color:#fff;margin:4px 0}
+#grp button,#grp input{width:100%;box-sizing:border-box;text-align:left}
+#grp p{margin:6px 0;overflow-wrap:anywhere}
+</style>
+<div id="grp" hidden><div></div></div>
+<script>
+(() => {
+// titles for total kills
+const T = [[0, '', ''], [100, 'Rookie', '#9fb4d0'], [500, 'Pro', '#3fa7ff'], [1000, 'Master', '#c266ff'], [3000, 'Eternal', '#b56bff'], [6000, 'Hacker', '#12a344'], [10000, 'God Mode', '#e0242f']];
+window.myTitle = () => T.reduce((r, t, i) => (bank.tk || 0) >= t[0] ? i : r, 0);
+const kill = addKill;
+addKill = function () {const was = myTitle(); bank.tk = (bank.tk || 0) + 1; kill(); if (myTitle() > was) line('🏆', 'Нове звання: ' + T[myTitle()][1])};
+window.drawName = (p, mine) => {const t = T[mine ? myTitle() : p.tl] || T[0], up = t[1] ? 11 : 0;
+  x.fillText(mine ? nick() : p.nick || '', p.x, p.y - 24 - up); if (!t[1]) return; x.save(); x.font = '700 10px Rubik,sans-serif'; x.lineWidth = 3; x.strokeStyle = '#fff'; x.strokeText(t[1], p.x, p.y - 23); x.fillStyle = t[2]; x.fillText(t[1], p.x, p.y - 23); x.restore()};
+// group chats, sent directly to each member
+let openG = null;
+const root = $('grp'), box = root.firstChild;
+const all = () => load('slimeGroups:' + me, {}), save = g => store('slimeGroups:' + me, g);
+const gb = el('button', '👥 Групи'); gb.id = 'gb'; gb.type = 'button'; $('im').prepend(gb);
+gb.onclick = () => {openG = null; root.hidden = false; draw()};
+const button = (text, fn) => {const b = el('button', text); b.type = 'button'; b.onclick = fn; box.append(b)};
+const input = (hint, max) => {const i = el('input'); i.placeholder = hint; i.maxLength = max; box.append(i); return i};
+const names = v => [...new Map(v.split(',').map(n => n.trim().slice(0, 12)).filter(n => n.length > 1).map(n => [key(n), n])).values()];
+function draw() {
+  if (root.hidden) return;
+  const old = [...box.querySelectorAll('input')].map(i => [i.value, i === document.activeElement]);
+  box.textContent = '';
+  const G = all(), g = openG && G[openG];
+  button(g ? '← Усі групи' : '← Назад', () => {if (openG) openG = null; else root.hidden = true; box.textContent = ''; draw()});
+  if (!me) return box.append(el('p', 'Спочатку увійдіть в ігровий акаунт.'));
+  if (lobbyR) return box.append(el('p', 'Групи працюють, коли гру відкрито з файлу в браузері, а не всередині Claude.'));
+  if (!g) {
+    for (const id in G) button('👥 ' + G[id].n + ' (' + (G[id].mem.length) + ')', () => {openG = id; box.textContent = ''; draw()});
+    const n = input('Назва групи', 24), m = input('Ніки друзів через кому', 300);
+    button('Створити групу', () => {const mem = names(accs[me].n + ',' + m.value).slice(0, 20); if (!n.value.trim() || mem.length < 2) return; const id = newId(); G[id] = {n: n.value.trim(), mem, m: []}; save(G); openG = id; box.textContent = ''; draw()});
+  } else {
+    box.append(el('p', g.n + ': ' + g.mem.join(', ')));
+    for (const m of g.m) box.append(el('p', m[0] + ': ' + m[1] + (m[4] && m[4].length ? ' 🕓' : '')));
+    const i = input('Повідомлення', 200), send = () => {const text = i.value.trim(); if (!text) return; g.m.push([accs[me].n, text, Date.now(), newId(), g.mem.map(key).filter(k => k !== me)]); g.m = g.m.slice(-50); save(G); i.value = ''; push(); draw()};
+    i.onkeydown = e => {e.stopPropagation(); if (e.key === 'Enter') send()};
+    button('Надіслати', send);
+  }
+  [...box.querySelectorAll('input')].forEach((i, n) => {if (old[n]) {i.value = old[n][0]; if (old[n][1]) i.focus()}});
+}
+function push() {
+  if (!me || lobbyR) return; const G = all();
+  for (const gid in G) {const g = G[gid]; for (const m of g.m) for (const k of m[4] || []) {
+    const name = g.mem.find(n => key(n) === k); if (!name) continue; contact(name); saveBook();
+    const c = conns[k]; if (!c || !c.open) {dial(k); continue}
+    const id = m[3] + '~' + k; if (Date.now() - (flying[id] || 0) < 15000) continue; flying[id] = Date.now();
+    c.send({grp: {id: gid, n: g.n, mem: g.mem}, from: accs[me].n, mid: m[3], text: m[1]})}}
+}
+const base = onData;
+onData = async function (d, conn) {
+  if (!d || !me) return base(d, conn);
+  if (d.gack) {const G = all(), [gid, mid] = d.gack; const m = G[gid] && G[gid].m.find(m => m[3] === mid); if (m && conn) {m[4] = (m[4] || []).filter(k => uid(k) !== conn.peer); save(G); draw()} return}
+  if (!d.grp) return base(d, conn);
+  const from = String(d.from || '').slice(0, 12), gid = String(d.grp.id || '').slice(0, 60), mid = String(d.mid || '').slice(0, 60), mem = names([].concat(d.grp.mem).join(',')).slice(0, 20), keys = mem.map(key);
+  if (!conn || conn.peer !== uid(from) || !gid || !mid || gid === '__proto__' || !keys.includes(me) || !keys.includes(key(from))) return;
+  const G = all(); if (Object.hasOwn(G, gid) && !G[gid].mem.map(key).includes(key(from))) return;
+  const g = Object.hasOwn(G, gid) ? G[gid] : (G[gid] = {n: String(d.grp.n || '').slice(0, 24), mem, m: []});
+  if (!g.m.some(m => m[3] === mid)) {g.m.push([from, String(d.text || '').slice(0, 200), Date.now(), mid]); g.m = g.m.slice(-50); save(G); sfx(700, 900, .1, 'sine', .12); line('👥 ' + from, String(d.text || '').slice(0, 60)); draw()}
+  conn.send({gack: [gid, mid]});
+};
+setInterval(push, 3000);
 })();
 </script>
 </body>
