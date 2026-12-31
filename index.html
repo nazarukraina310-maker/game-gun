@@ -1507,9 +1507,9 @@
         }
         function organize() {
             const t = QL[lang], box = $('skL'), btns = [...box.querySelectorAll('button')], head = (tag, text, cls) => {const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; box.append(e)}; box.textContent = '';
-            for (const [title, list, els, lim] of [[t.s, SKINS.map(k => k[3]), btns.slice(0, SKINS.length), [20, 70, 160, 280]], [t.w, WEAPONS.map(w => w.p), btns.slice(SKINS.length), [10, 70, 140, 270]]]) {
+            for (const [title, list, els, lim] of [[t.s, SKINS.map(k => k[3]), btns.slice(0, SKINS.length), [20, 70, 160, 280, 1000, 2000, 4000, 8000, 16000]], [t.w, WEAPONS.map(w => w.p), btns.slice(SKINS.length), [10, 70, 140, 270, 1000, 2000, 4000, 8000, 16000]]]) {
                 head('h2', title);
-                for (let r = 0; r < 5; r++) {const ids = list.map((v, i) => i).filter(i => lim.filter(l => list[i] > l).length === r).sort((a, b) => list[a] - list[b]); if (!ids.length) continue; head('h3', t.r[r], 'r' + r); for (const i of ids) {els[i].classList.add('c' + r); box.append(els[i])} }
+                for (let r = 0; r < 10; r++) {const ids = list.map((v, i) => i).filter(i => lim.filter(l => list[i] > l).length === r).sort((a, b) => list[a] - list[b]); if (!ids.length) continue; head('h3', t.r[r], 'r' + r); for (const i of ids) {els[i].classList.add('c' + r); box.append(els[i])} }
             }
         }
         const gateMax = () => 500 + 250 * (s.gate.lv || 0), fortCost = () => s.gate.hp <= 0 ? 200 : 100 + 50 * (s.gate.lv || 0);
@@ -2578,6 +2578,58 @@ boss = function (dt) {baseBoss(dt); if (s.t >= (s.nh || (s.nh = 25))) {s.nh = s.
 const baseFx = fxDraw;
 fxDraw = function () {baseFx(); const h = s.heart; if (!h) return; const z = 1 + Math.sin(s.t * 6) * .12; glow(h.x, h.y, 50, '#ff3b6b99'); x.save(); x.translate(h.x, h.y); x.scale(z, z); x.fillStyle = '#ff2d5f'; x.beginPath(); x.moveTo(0, 14); x.bezierCurveTo(-28, -4, -12, -24, 0, -8); x.bezierCurveTo(12, -24, 28, -4, 0, 14); x.fill(); x.restore()};
 addEventListener('resize', () => size()); setTimeout(() => size(), 100);
+})();
+</script>
+<style>
+#vc{position:fixed;left:8px;top:calc(112px + env(safe-area-inset-top,0px));z-index:9;display:none;padding:8px 12px;border-radius:20px;border:2px solid #fff6;background:#1b2338;color:#fff;font:bold 13px sans-serif}
+#petL h3{grid-column:1/-1;width:100%;margin:8px 0 0}
+.c5{border-color:#7ff3ff!important}.r5{color:#7ff3ff!important}.c6{border-color:#ff3b3b!important}.r6{color:#ff3b3b!important}.c7{border-color:#b56bff!important}.r7{color:#b56bff!important}.c8{border-color:#fff!important}.r8{color:#fff!important}.c9{border-color:#2bff6a!important}.r9{color:#2bff6a!important}
+</style>
+<button id="vc" type="button"></button>
+<script>
+(() => {
+const TIER = ['Celestial', 'God Mode', 'Eternal', 'Pro', 'Hacker'], COL = ['#7ff3ff', '#ff3b3b', '#b56bff', '#ffffff', '#2bff6a'], PRICE = [1500, 3000, 6000, 12000, 25000];
+for (const l of ['uk', 'en', 'hr']) QL[l].r.push(...TIER);
+// skins: two per tier
+const SK = [['#bfefff', '#ffffff', '#5a86c9', 'Зоряний страж', 'Star guard'], ['#27306b', '#9fe8ff', '#090c28', 'Небесний лицар', 'Sky knight'], ['#b10000', '#ffd000', '#3a0000', 'Володар вогню', 'Fire lord'], ['#f5e6a8', '#ffffff', '#b8860b', 'Золотий бог', 'Golden god'], ['#3a0a5e', '#e08bff', '#10001f', 'Вічна тінь', 'Eternal shadow'], ['#004d5c', '#5fffe0', '#001a22', 'Хранитель часу', 'Time keeper'], ['#111111', '#ffcc00', '#000000', 'Профі', 'The pro'], ['#e9edf2', '#ff2d55', '#59616e', 'Чемпіон', 'Champion'], ['#06180b', '#2bff6a', '#000000', 'Хакер', 'Hacker'], ['#101010', '#ff0055', '#000000', 'Глюк', 'Glitch']];
+SK.forEach((k, i) => {const t = i >> 1; SKINS.push([k[0], k[1], k[2], PRICE[t] + (i % 2) * 400]); M.uk[7].push(k[3]); M.en[7].push(k[4]); M.hr[7].push(k[4]);
+  const a = 14 + t * 5, h = 150 + t * 60, v = +(1.45 + t * .07).toFixed(2); BONUS.push([a, h, v, `sword+${a} heart+${h} boot+${Math.round(v * 100 - 100)}%`])});
+// weapons: two per tier
+const GUN = [['Зоряний лук', 'Star bow', .3, 6, 3], ['Небесний лазер', 'Sky laser', .07, 3, 1], ['Грім богів', 'God thunder', .5, 14, 3], ['Божий молот', 'God hammer', .7, 30, 1], ['Вічний вогонь', 'Eternal fire', .09, 3, 4], ['Чорна діра', 'Black hole', .6, 14, 7], ['Профі-рейлган', 'Pro railgun', .25, 35, 1], ['Профі-мініган', 'Pro minigun', .05, 6, 3], ['Вірус', 'Virus', .08, 8, 5], ['Видалити слайма', 'Delete slime', .15, 25, 7]];
+GUN.forEach((g, i) => {const t = i >> 1; WEAPONS.push({p: PRICE[t] + (i % 2) * 500, cd: g[2], m: g[3], n: g[4], v: 700 + t * 120, len: 28 + t * 3, c: COL[t]}); WN.uk.push(g[0]); WN.en.push(g[1]); WN.hr.push(g[1])});
+// pets: [uk,en,hr,color,color2,price,rarity,shape of an existing pet]
+PETS.push(['Хом’як', 'Hamster', 'Hrčak', '#d9a05b', '#fff0d0', 50, 0, 6], ['Тигреня', 'Tiger cub', 'Tigrić', '#ff8c1a', '#2b1a0a', 140, 2, 0], ['Вовк', 'Wolf', 'Vuk', '#6f7d8c', '#e6edf5', 550, 3, 3], ['Фенікс', 'Phoenix', 'Feniks', '#ff4d1a', '#ffd23c', 900, 4, 7]);
+const extra = [['Зоряний кіт', 'Star cat', 0], ['Місячний кролик', 'Moon bunny', 2], ['Божий пес', 'God dog', 1], ['Божий дракон', 'God dragon', 7], ['Вічна сова', 'Eternal owl', 5], ['Вічна лисиця', 'Eternal fox', 3], ['Профі-панда', 'Pro panda', 6], ['Профі-пінгвін', 'Pro penguin', 4], ['Кібер-кіт', 'Cyber cat', 0], ['Кібер-дракон', 'Cyber dragon', 7]];
+extra.forEach((e, i) => {const t = i >> 1; PETS.push([e[0], e[1], e[1], t === 4 ? '#0d2b16' : COL[t] === '#ffffff' ? '#ffd23c' : COL[t], t === 4 ? '#2bff6a' : '#fff4d6', PRICE[t] + (i % 2) * 400, 5 + t, e[2]])});
+TIER.forEach((n, t) => RAR.push([n, n, n, COL[t], 6 - t]));
+const basePet = drawPet;
+drawPet = function (c, i, time) {const P = PETS[i]; if (!P) return;
+  if (P[6] > 4) {c.strokeStyle = RAR[P[6]][3]; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -23 + Math.sin(time * 3) * 2, 10, 3, 0, 0, 7); c.stroke()}
+  if (P[7] === undefined) return basePet(c, i, time);
+  const k = P[7], keepP = PETS[k]; PETS[k] = [...P.slice(0, 7)]; try {basePet(c, k, time)} finally {PETS[k] = keepP}};
+const baseMenu = menuTexts;
+menuTexts = function () {baseMenu(); const box = $('petL'), btns = [...box.querySelectorAll('button')], n = {uk: 0, en: 1, hr: 2}[lang]; box.textContent = '';
+  RAR.forEach((r, t) => {const ids = PETS.map((p, i) => i).filter(i => PETS[i][6] === t).sort((a, b) => PETS[a][5] - PETS[b][5]); if (!ids.length) return; const h = document.createElement('h3'); h.textContent = r[n]; h.style.color = r[3]; box.append(h, ...ids.map(i => btns[i]))})};
+menuTexts();
+// voice chat: separate direct connection, works without any account
+const btn = $('vc'); let on = false, peer = null, mic = null, call = null, au = new Audio(), timer = 0;
+const show = s_ => {btn.textContent = s_; btn.style.background = on ? '#157a3d' : '#1b2338'};
+function drop() {if (call) {const c = call; call = null; c.close()} au.srcObject = null}
+function stop(msg) {on = false; clearInterval(timer); drop(); if (peer) peer.destroy(); peer = null; if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; show(msg || '🔇 Голос вимкнено')}
+function use(c) {drop(); call = c; c.on('stream', r => {au.srcObject = r; au.play().catch(() => { }); show('🎤 Голос увімкнено')}); c.on('close', () => {if (call === c) {call = null; if (on) show('🎤 Чекаю на друга…')}})}
+async function start() {
+  if (!window.Peer || !navigator.mediaDevices) return show('🔇 Голос тут недоступний');
+  on = true; show('🎤 Дозвольте мікрофон…');
+  try {const m = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); if (!on) return m.getTracks().forEach(t => t.stop()); mic = m} catch (e) {return stop('🔇 Немає доступу до мікрофона')}
+  const id = 'slimevoice-v1-' + net.code, host = net.host, p = peer = host ? new Peer(id) : new Peer(); show('🎤 Чекаю на друга…');
+  p.on('call', c => {c.answer(mic); use(c)});
+  p.on('error', e => {if (e.type === 'peer-unavailable') {drop(); return} stop('🔇 Помилка зв’язку, натисніть ще раз')});
+  timer = setInterval(() => {const st = call && call.peerConnection && call.peerConnection.iceConnectionState; if (st === 'failed' || st === 'closed' || st === 'disconnected') {drop(); show('🎤 Чекаю на друга…')}
+    if (!host && !call && p.open) use(p.call(id, mic))}, 3000);
+}
+btn.onclick = () => {btn.blur(); on ? stop() : start()};
+show('🔇 Голос вимкнено');
+setInterval(() => {const play = !!(net && net.on && run); btn.style.display = play ? 'block' : 'none'; if (!play && on) stop()}, 500);
 })();
 </script>
 </body>
