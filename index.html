@@ -2003,7 +2003,7 @@
     <script>
         const A = {
             en: {make: 'Create account', login: 'Log in', nick: 'Nickname', pass: 'Password', warn: 'The account is saved only on this device. Don’t use a real password.', bad: 'Nickname: 2–12 characters, password: at least 4.', taken: 'This account already exists on this device.', wrong: 'Wrong nickname or password.', out: 'Log out', chat: 'Chat', menu: 'Menu', fr: 'Friends', neu: 'New contact', add: 'Add', none: 'No contacts yet.', on: 'online', off: 'offline', send: 'Send', msg: 'Message…', isOff: 'Your friend is offline. Messages only arrive while you are both online.'},
-            uk: {make: 'Створити акаунт', login: 'Увійти', nick: 'Нік', pass: 'Пароль', warn: 'Акаунт зберігається лише на цьому пристрої. Не використовуй справжній пароль.', bad: 'Нік: 2–12 символів, пароль: щонайменше 4.', taken: 'Такий акаунт уже є на цьому пристрої.', wrong: 'Неправильний нік або пароль.', out: 'Вийти', chat: 'Чат', menu: 'Меню', fr: 'Друзі', neu: 'Новий контакт', add: 'Додати', none: 'Контактів ще немає.', on: 'у мережі', off: 'не в мережі', send: 'Надіслати', msg: 'Повідомлення…', isOff: 'Друг не в мережі. Повідомлення доходять, лише коли ви обоє онлайн.'},
+            uk: {make: 'Створити акаунт', login: 'Увійти', nick: 'Нік', pass: 'Пароль', warn: 'Акаунт зберігається лише на цьому пристрої. Не використовуй справжній пароль.', bad: 'Нік: 2–12 символів, пароль: щонайменше 4.', taken: 'Такий акаунт уже є на цьому пристрої.', wrong: 'Неправильний нік або пароль.', out: 'Вийти', chat: 'Чат', menu: 'Меню', fr: 'Контакти', neu: 'Новий контакт', add: 'Додати', none: 'Контактів ще немає.', on: 'у мережі', off: 'не в мережі', send: 'Надіслати', msg: 'Повідомлення…', isOff: 'Друг не в мережі. Повідомлення доходять, лише коли ви обоє онлайн.'},
             hr: {make: 'Stvori račun', login: 'Prijavi se', nick: 'Nadimak', pass: 'Lozinka', warn: 'Račun se sprema samo na ovom uređaju. Nemoj koristiti pravu lozinku.', bad: 'Nadimak: 2–12 znakova, lozinka: barem 4.', taken: 'Taj račun već postoji na ovom uređaju.', wrong: 'Pogrešan nadimak ili lozinka.', out: 'Odjava', chat: 'Chat', menu: 'Izbornik', fr: 'Prijatelji', neu: 'Novi kontakt', add: 'Dodaj', none: 'Još nema kontakata.', on: 'na mreži', off: 'nije na mreži', send: 'Pošalji', msg: 'Poruka…', isOff: 'Prijatelj nije na mreži. Poruke stižu samo dok ste oboje na mreži.'}
         };
         const load = (k, d) => {try {return JSON.parse(localStorage.getItem(k)) || d} catch (e) {return d} }, store = (k, v) => {try {localStorage.setItem(k, JSON.stringify(v))} catch (e) { } };
@@ -2654,32 +2654,52 @@ window.drawName = (p, mine) => {const t = T[mine ? myTitle() : p.tl] || T[0], up
 let openG = null;
 const root = $('grp'), box = root.firstChild;
 const all = () => load('slimeGroups:' + me, {}), save = g => store('slimeGroups:' + me, g);
-const gb = el('button', '👥 Групи'); gb.id = 'gb'; gb.type = 'button'; $('im').prepend(gb);
-gb.onclick = () => {openG = null; root.hidden = false; draw()};
+const gb = el('button', '👥 Створити групу'); gb.id = 'gb'; gb.type = 'button'; $('im').prepend(gb);
+gb.onclick = () => {reset(); openG = null; tick(); root.hidden = false; draw()};
 const button = (text, fn) => {const b = el('button', text); b.type = 'button'; b.onclick = fn; box.append(b)};
 const input = (hint, max) => {const i = el('input'); i.placeholder = hint; i.maxLength = max; box.append(i); return i};
 const names = v => [...new Map(v.split(',').map(n => n.trim().slice(0, 12)).filter(n => n.length > 1).map(n => [key(n), n])).values()];
+let picked = new Map(), adding = false, filter = '';
+const reset = () => {picked = new Map(); adding = false; filter = ''; box.textContent = ''};
+function players() {const m = new Map(); for (const n of [...Object.values(book).map(c => c.n), ...known(), ...dirNames]) {const v = String(n).trim().slice(0, 12), k = key(v); if (v.length > 1 && k !== me) m.set(k, v)} return m}
+const isOn = k => online(k) || dirNames.some(n => key(n) === k);
+function picker(skip) {
+  const q = input('🔍 Пошук за ніком', 12), list = el('div'); box.append(list); q.value = filter;
+  const fill = () => {list.textContent = ''; const found = [...players()].filter(([k]) => !skip.includes(k) && k.includes(key(filter))).sort((a, b) => isOn(b[0]) - isOn(a[0]));
+    if (!found.length) list.append(el('p', 'Гравців поки не знайдено.'));
+    for (const [k, n] of found) {const b = el('button', (picked.has(k) ? '✅ ' : '⬜ ') + n + (isOn(k) ? ' · 🟢 у мережі' : ' · ⚫ не в мережі')); b.type = 'button'; b.onclick = () => {picked.has(k) ? picked.delete(k) : picked.set(k, n); fill()}; list.append(b)}};
+  q.oninput = () => {filter = q.value; fill()}; q.onkeydown = e => e.stopPropagation(); fill(); refill = fill;
+}
+let refill = null;
+const say = (g, text) => {g.m.push([accs[me].n, text, Date.now(), newId(), g.mem.map(key).filter(k => k !== me)]); g.m = g.m.slice(-50)};
 function draw() {
   if (root.hidden) return;
   const old = [...box.querySelectorAll('input')].map(i => [i.value, i === document.activeElement]);
-  box.textContent = '';
+  box.textContent = ''; refill = null;
   const G = all(), g = openG && G[openG];
-  button(g ? '← Усі групи' : '← Назад', () => {if (openG) openG = null; else root.hidden = true; box.textContent = ''; draw()});
+  button(adding ? '← До групи' : '← Назад', () => {if (adding) reset(); else {reset(); openG = null; root.hidden = true; render(true)} draw()});
   if (!me) return box.append(el('p', 'Спочатку увійдіть в ігровий акаунт.'));
   if (lobbyR) return box.append(el('p', 'Групи працюють, коли гру відкрито з файлу в браузері, а не всередині Claude.'));
   if (!g) {
-    for (const id in G) button('👥 ' + G[id].n + ' (' + (G[id].mem.length) + ')', () => {openG = id; box.textContent = ''; draw()});
-    const n = input('Назва групи', 24), m = input('Ніки друзів через кому', 300);
-    button('Створити групу', () => {const mem = names(accs[me].n + ',' + m.value).slice(0, 20); if (!n.value.trim() || mem.length < 2) return; const id = newId(); G[id] = {n: n.value.trim(), mem, m: []}; save(G); openG = id; box.textContent = ''; draw()});
+    const n = input('Назва групи', 24); picker([]);
+    button('Створити групу', () => {const mem = [accs[me].n, ...picked.values()].slice(0, 20); if (!n.value.trim() || mem.length < 2) return box.append(el('p', 'Напишіть назву й виберіть хоча б одного гравця.')); const id = newId(), ng = G[id] = {n: n.value.trim(), mem, m: []}; say(ng, 'Нова група «' + ng.n + '»'); save(G); openG = id; reset(); push(); draw()});
+  } else if (adding) {
+    picker(g.mem.map(key));
+    button('Додати в групу', () => {const add = [...picked.values()].slice(0, 20 - g.mem.length); if (add.length) {g.mem.push(...add); say(g, 'Додано: ' + add.join(', ')); save(G)} reset(); push(); draw()});
   } else {
     box.append(el('p', g.n + ': ' + g.mem.join(', ')));
+    button('➕ Додати гравців', () => {reset(); adding = true; draw()});
     for (const m of g.m) box.append(el('p', m[0] + ': ' + m[1] + (m[4] && m[4].length ? ' 🕓' : '')));
-    const i = input('Повідомлення', 200), send = () => {const text = i.value.trim(); if (!text) return; g.m.push([accs[me].n, text, Date.now(), newId(), g.mem.map(key).filter(k => k !== me)]); g.m = g.m.slice(-50); save(G); i.value = ''; push(); draw()};
+    const i = input('Повідомлення', 200), send = () => {const text = i.value.trim(); if (!text) return; say(g, text); save(G); i.value = ''; push(); draw()};
     i.onkeydown = e => {e.stopPropagation(); if (e.key === 'Enter') send()};
     button('Надіслати', send);
   }
   [...box.querySelectorAll('input')].forEach((i, n) => {if (old[n]) {i.value = old[n][0]; if (old[n][1]) i.focus()}});
 }
+// groups are listed together with contacts
+const baseRender = render;
+render = function (force) {baseRender(force); if ($('im').hidden || tab !== 'fr' || open || !me) return; const G = all();
+  for (const id in G) {const b = el('button', '', 'fr'), s_ = el('span', '👥 ' + G[id].n), last = G[id].m[G[id].m.length - 1]; s_.append(el('small', G[id].mem.length + ' гравців' + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(s_); b.onclick = () => {reset(); openG = id; root.hidden = false; draw()}; $('view').prepend(b)}};
 function push() {
   if (!me || lobbyR) return; const G = all();
   for (const gid in G) {const g = G[gid]; for (const m of g.m) for (const k of m[4] || []) {
@@ -2697,10 +2717,11 @@ onData = async function (d, conn) {
   if (!conn || conn.peer !== uid(from) || !gid || !mid || gid === '__proto__' || !keys.includes(me) || !keys.includes(key(from))) return;
   const G = all(); if (Object.hasOwn(G, gid) && !G[gid].mem.map(key).includes(key(from))) return;
   const g = Object.hasOwn(G, gid) ? G[gid] : (G[gid] = {n: String(d.grp.n || '').slice(0, 24), mem, m: []});
+  g.mem = names([...g.mem, ...mem].join(',')).slice(0, 20);
   if (!g.m.some(m => m[3] === mid)) {g.m.push([from, String(d.text || '').slice(0, 200), Date.now(), mid]); g.m = g.m.slice(-50); save(G); sfx(700, 900, .1, 'sine', .12); line('👥 ' + from, String(d.text || '').slice(0, 60)); draw()}
   conn.send({gack: [gid, mid]});
 };
-setInterval(push, 3000);
+setInterval(() => {push(); if (!root.hidden && refill) refill()}, 3000);
 })();
 </script>
 </body>
