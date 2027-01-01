@@ -1355,7 +1355,7 @@
         const SKINS = [['#56633c', '#8a9560', '#333a20', 0], ['#a8321f', '#ff9a5c', '#5c1008', 5], ['#1f6fa8', '#7fd8ff', '#0b2f55', 10], ['#2a2533', '#6d5f8a', '#09070d', 20], ['#c99a17', '#fff0a0', '#6e4d00', 35], ['#22252b', '#59606d', '#050608', 45], ['#4fc3e8', '#e6fbff', '#14668a', 55], ['#3f8f2f', '#b5ef7a', '#173d0f', 65], ['#8b98a5', '#f2f6fa', '#3a444e', 80], ['#d12f9e', '#ffe45c', '#3b21b5', 100]];
         SKINS.push(...[["#ff4d1a", "#ffc14d", "#7a1500", 120], ["#00e5c3", "#b8fff2", "#00665a", 130], ["#84d900", "#e5ff8a", "#3a6100", 140], ["#ff6fb5", "#ffd4ea", "#a81e66", 150], ["#1e4fd8", "#7ea2ff", "#0a1f66", 160], ["#7a1f2b", "#d96b6b", "#2a060c", 170], ["#b3122e", "#ff8a8a", "#3d0010", 180], ["#dfe6f0", "#ffffff", "#6b7a90", 190], ["#5b4bb7", "#c3b8ff", "#1d1452", 200], ["#9a6a32", "#e8c07a", "#3f2708", 210], ["#0f9bd6", "#8ff0ff", "#063a57", 220], ["#d2a24c", "#ffe3a1", "#6e4a0f", 230], ["#4a0012", "#c2123a", "#120005", 240], ["#fff1c2", "#ffffff", "#c9a94a", 260], ["#8f0f0f", "#ff5a2a", "#230000", 280], ["#3b1fa8", "#ff7ae0", "#0b0533", 300], ["#0c8a4a", "#7dffb0", "#02331a", 330], ["#7b1fa2", "#ffd54a", "#32004a", 360], ["#4b5563", "#cbd5e1", "#111827", 400], ["#ffb300", "#ffffff", "#d0006f", 500]]); BONUS.push(...[[8, 40, 1.0, "sword+8 heart+40"], [6, 0, 1.35, "sword+6 boot+35%"], [12, 0, 1.0, "sword+12"], [0, 90, 1.2, "heart+90 boot+20%"], [9, 60, 1.0, "sword+9 heart+60"], [14, 20, 1.0, "sword+14 heart+20"], [16, 50, 1.0, "sword+16 heart+50"], [5, 180, 1.0, "sword+5 heart+180"], [10, 0, 1.45, "sword+10 boot+45%"], [15, 150, 1.0, "sword+15 heart+150"], [18, 80, 1.1, "sword+18 heart+80 boot+10%"], [11, 100, 1.15, "sword+11 heart+100 boot+15%"], [22, 40, 1.1, "sword+22 heart+40 boot+10%"], [10, 220, 1.2, "sword+10 heart+220 boot+20%"], [26, 60, 1.1, "sword+26 heart+60 boot+10%"], [20, 160, 1.25, "sword+20 heart+160 boot+25%"], [24, 200, 1.1, "sword+24 heart+200 boot+10%"], [26, 250, 1.1, "sword+26 heart+250 boot+10%"], [30, 350, 1.0, "sword+30 heart+350"], [40, 400, 1.5, "sword+40 heart+400 boot+50%"]]); WEAPONS.push(...[{"p": 90, "cd": 0.35, "m": 2.0, "n": 1, "v": 700, "len": 22, "c": "#8a8f99"}, {"p": 100, "cd": 0.16, "m": 1.4, "n": 1, "v": 700, "len": 30, "c": "#35502a"}, {"p": 120, "cd": 0.6, "m": 0.9, "n": 8, "v": 480, "len": 26, "c": "#7a4a1f"}, {"p": 140, "cd": 0.1, "m": 1.3, "n": 1, "v": 1100, "len": 30, "c": "#00b8d4"}, {"p": 160, "cd": 0.5, "m": 3.5, "n": 1, "v": 800, "len": 26, "c": "#6d4c2a"}, {"p": 190, "cd": 0.22, "m": 2.4, "n": 1, "v": 560, "len": 30, "c": "#9c27b0"}, {"p": 230, "cd": 0.9, "m": 9.0, "n": 1, "v": 1500, "len": 40, "c": "#1565c0"}, {"p": 270, "cd": 0.5, "m": 1.0, "n": 10, "v": 520, "len": 32, "c": "#455a64"}, {"p": 330, "cd": 0.07, "m": 1.2, "n": 2, "v": 800, "len": 34, "c": "#ff8f00"}, {"p": 450, "cd": 0.18, "m": 2.5, "n": 5, "v": 900, "len": 38, "c": "#d50060"}]); for (const l of ['en', 'uk', 'hr']) {WN[l].push(...{"en": ["Revolver", "Burst rifle", "Double barrel", "Laser", "Crossbow", "Plasma", "Rail gun", "Flak cannon", "Storm", "Annihilator"], "uk": ["Револьвер", "Штурмова гвинтівка", "Двостволка", "Лазер", "Арбалет", "Плазмомет", "Рельсотрон", "Гармата", "Шторм", "Анігілятор"], "hr": ["Revolver", "Jurišna puška", "Dvocijevka", "Laser", "Samostrel", "Plazma", "Tračni top", "Top", "Oluja", "Uništavač"]}[l])}
         SKINS.push(['#e8eef5', '#ffffff', '#8a97a8', 400], ['#101820', '#00f0ff', '#02060a', 500], ['#8a0f0f', '#ffcc33', '#2b0303', 650], ['#3b1d6e', '#ff7ae0', '#120628', 800]);
-        let bank = {d: 0, n: 0, own: [0], sk: 0}; try {const v = JSON.parse(localStorage.getItem('slimeBank')); if (v && Array.isArray(v.own) && SKINS[v.sk]) bank = v} catch (e) { }
+        let bank = {d: 0, n: 0, own: [0], sk: 0}; try {const v = JSON.parse(localStorage.getItem('slimeBank')); if (v && Array.isArray(v.own)) {bank = v; window.savedEq = {sk: v.sk, w: v.w}; if (!SKINS[v.sk]) bank.sk = 0; if (v.w && !WEAPONS[v.w]) bank.w = 0} } catch (e) { }
         bank.w = WEAPONS[bank.w] ? bank.w : 0; bank.ow = Array.isArray(bank.ow) ? bank.ow : [0];
         const keep = () => {try {localStorage.setItem('slimeBank', JSON.stringify(bank))} catch (e) { } };
         function addKill() {s.myK++; if (++bank.n >= 3) {bank.n = 0; bank.d++} keep()}
@@ -1499,11 +1499,11 @@
         };
         const today = () => {const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()};
         function quests() {if (bank.q && bank.q.day === today()) return bank.q; const n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5); bank.q = {day: today(), ids: [n % 2, 2 + (n >> 1) % 2, 4 + n % 3], v: [0, 0, 0]}; keep(); return bank.q}
-        function questAdd(type, n) {const q = quests(); q.ids.forEach((id, i) => {const [tp, goal, pay] = QS[id]; if (tp !== type || q.v[i] >= goal) return; const was = Math.floor(q.v[i]); q.v[i] = Math.min(goal, tp === 'level' ? Math.max(q.v[i], n) : q.v[i] + n); if (q.v[i] >= goal) {bank.d += pay; line('✔', QL[lang].done + ' +$' + pay); sfx(600, 1600, .5, 'triangle', .25)} if (Math.floor(q.v[i]) !== was) keep()})}
+        function questAdd(type, n) {const q = quests(); q.ids.forEach((id, i) => {const [tp, goal, pay] = QS[id] || ['', 1, 0]; if (tp !== type || q.v[i] >= goal) return; const was = Math.floor(q.v[i]); q.v[i] = Math.min(goal, tp === 'level' ? Math.max(q.v[i], n) : q.v[i] + n); if (q.v[i] >= goal) {bank.d += pay; line('✔', QL[lang].done + ' +$' + pay); sfx(600, 1600, .5, 'triangle', .25)} if (Math.floor(q.v[i]) !== was) keep()})}
         function questTick() {if (!run) return; const p = s.prev || (s.prev = {k: 0, t: 0, sc: 0}); questAdd('kill', Math.max(0, s.myK - p.k)); questAdd('time', Math.max(0, s.t - p.t)); questAdd('score', Math.max(0, s.score - p.sc)); questAdd('level', s.lvl); s.prev = {k: s.myK, t: s.t, sc: s.score}}
         function questTexts() {
             const t = QL[lang], q = quests(); $('mQuest').textContent = '📋 ' + t.t; $('qT').textContent = t.t; $('qB').textContent = '☰ ' + M[lang][3]; M[lang][2] = t.shop; $('qL').textContent = '';
-            q.ids.forEach((id, i) => {const [tp, goal, pay] = QS[id], v = Math.floor(q.v[i]), d = document.createElement('div'), b = document.createElement('progress'); d.className = 'q'; b.max = goal; b.value = v; d.append(t[tp] + ': ' + v + '/' + goal + (v >= goal ? ' ✔' : ' · $' + pay), b); $('qL').append(d)})
+            q.ids.forEach((id, i) => {const [tp, goal, pay] = QS[id] || ['', 1, 0], v = Math.floor(q.v[i]), d = document.createElement('div'), b = document.createElement('progress'); d.className = 'q'; b.max = goal; b.value = v; d.append(t[tp] + ': ' + v + '/' + goal + (v >= goal ? ' ✔' : ' · $' + pay), b); $('qL').append(d)})
         }
         function organize() {
             const t = QL[lang], box = $('skL'), btns = [...box.querySelectorAll('button')], head = (tag, text, cls) => {const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; box.append(e)}; box.textContent = '';
@@ -2784,6 +2784,7 @@ setInterval(() => {push(); if (!root.hidden && refill) refill()}, 3000);
 </script>
 <style>
 #box5{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:bold 18px sans-serif;text-align:center;padding:20px;touch-action:manipulation}#box5 h2{font-size:34px;margin:0}html body #box5 button{font-size:130px;background:none!important;border:0!important;box-shadow:none!important;cursor:pointer;line-height:1.2}
+#buyL{width:100%;text-align:center}#buyL button{display:block;width:100%;max-width:360px;margin:8px auto;padding:16px;border-radius:14px;border:2px solid #5fd0ff;background:#12345a;color:#fff;font:bold 16px sans-serif}#buyL button:disabled{opacity:.5}
 #shopTop{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px;background:#101830ee;border-radius:14px;width:100%;box-sizing:border-box}
 #shopTop #skB{flex:1 0 100%;margin:0}
 #shopTop .cat{flex:1;padding:10px 4px;border-radius:12px;border:2px solid #ffffff50;background:#1b2745;color:#fff;font:bold 14px sans-serif}
@@ -2815,7 +2816,7 @@ QS.push(['kill', 300, 60], ['score', 2000, 50], ['time', 400, 40], ['kill', 700,
 quests = function () {if (bank.q && bank.q.day === today() && bank.q.ids.length === 6) return bank.q; const n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
   bank.q = {day: today(), ids: [n % 2, 2 + (n >> 1) % 2, 4, [5, 9][n % 2], [6, 8, 7][n % 3], 10 + n % 3], v: [0, 0, 0, 0, 0, 0]}; keep(); return bank.q};
 const add = questAdd;
-questAdd = function (type, n) {const done = () => {const q = quests(); return q.v[5] >= QS[q.ids[5]][1]}, was = done(); add(type, n); if (!was && done()) {bank.chest = (bank.chest || 0) + 1; keep(); line('📦', 'Ви отримали скриньку!')}};
+questAdd = function (type, n) {const done = () => {const q = quests(); return q.v[5] >= QS[q.ids[5]][1]}, was = done(); add(type, n); if (!was && done()) {bank.chest = (bank.chest || 0) + 1; bank.gm = (bank.gm || 0) + 20; keep(); line('📦', 'Скринька і +20 гемів!')}};
 let prize = '';
 const BOX = [['Common', '#8c97ab', 70, 50], ['Rare', '#2fbf4f', 200, 150], ['Super Rare', '#2f8fff', 500, 400], ['Epic', '#a64dff', 2000, 1000], ['Legendary', '#ffb000', 16000, 5000], ['Mythic', '#ff2d55', Infinity, 20000]];
 function openChest() {
@@ -2827,11 +2828,11 @@ function openChest() {
   paint(); info.textContent = 'Натисни на скриньку: ' + '⚪'.repeat(5);
   b.onclick = () => {
     if (taps >= 5) return o.remove();
-    taps++; const up = Math.random() < .45; if (up) r++;
+    taps++; const up = Math.random() < .3; if (up) r++;
     paint(); sfx(300 + r * 150, 700 + r * 250, .25, 'triangle', .25);
     b.animate([{transform: 'scale(1)'}, {transform: `scale(${up ? 1.5 : 1.15}) rotate(${up ? 12 : -6}deg)`}, {transform: 'scale(1)'}], {duration: 300});
     info.textContent = 'Натисни на скриньку: ' + '🟡'.repeat(taps) + '⚪'.repeat(5 - taps);
-    if (taps === 5) {reward(r); b.textContent = '🎁'; info.textContent = prize + '. Натисни, щоб закрити.'}
+    if (taps === 5) {reward(r); b.textContent = prize.slice(0, 2); info.textContent = prize + '. Натисни, щоб закрити.'}
   };
   o.append(title, b, info); document.body.append(o);
 }
@@ -2842,7 +2843,10 @@ function reward(r) {
   WEAPONS.forEach((w, i) => {if (fit(w.p) && !bank.ow.includes(i)) pool.push(['зброя «' + WN[lang][i + 1] + '»', () => bank.ow.push(i)])});
   PETS.forEach((p, i) => {if (fit(p[5]) && !pets.own.includes(i)) pool.push(['тваринка «' + p[li()] + '»', () => {pets.own.push(i); localStorage.setItem('slimePets', JSON.stringify(pets))}])});
   bank.chest--;
-  if (!pool.length) {bank.d += BOX[r][3]; prize = '🎁 ' + BOX[r][0] + ': +$' + BOX[r][3]} else {const it = pool[Math.floor(Math.random() * pool.length)]; it[1](); prize = '🎁 ' + BOX[r][0] + ': вам випало ' + it[0]}
+  const roll = Math.random(), name = BOX[r][0];
+  if (roll < .35 && pool.length) {const it = pool[Math.floor(Math.random() * pool.length)]; it[1](); prize = '🎁 ' + name + ': вам випало ' + it[0]}
+  else if (roll < .7) {const n = [10, 20, 35, 60, 120, 300][r]; bank.gm = (bank.gm || 0) + n; prize = '💎 ' + name + ': +' + n + ' гемів'}
+  else {const n = BOX[r][3]; bank.d += n; prize = '💰 ' + name + ': +' + n + ' монет'}
   keep(); menuTexts(); hud();
 }
 const qt = questTexts;
@@ -2851,15 +2855,26 @@ questTexts = function () {qt(); const box = $('qL'), last = box.lastElementChild
 // shop: menu button on top, one category at a time
 let cat = 0;
 const top = document.createElement('div'); top.id = 'shopTop'; $('skins').prepend(top); top.append($('skB'));
-const cats = [0, 1, 2].map(i => {const b = document.createElement('button'); b.type = 'button'; b.className = 'cat'; b.onclick = () => {cat = i; show(); $('skins').scrollTop = 0}; top.append(b); return b});
+const buy = document.createElement('div'); buy.id = 'buyL'; $('skL').after(buy);
+const DEALS = [[30, 800], [100, 3000], [250, 8000], [500, 18000]]; let sure = -1;
+function shopBuy() {buy.textContent = ''; const h = document.createElement('h2'); h.textContent = '💎 Ваші геми: ' + (bank.gm || 0); buy.append(h);
+  DEALS.forEach(([g, c], i) => {const b = document.createElement('button'); b.type = 'button'; b.className = 'deal'; b.textContent = sure === i ? 'Натисніть ще раз, щоб купити' : '💎 ' + g + ' → 💰 ' + c + ' монет'; b.disabled = (bank.gm || 0) < g;
+    b.onclick = () => {if (sure !== i) {sure = i; return shopBuy()} sure = -1; if ((bank.gm || 0) < g) return; bank.gm -= g; bank.d += c; keep(); sfx(600, 1200, .3, 'triangle', .2); menuTexts(); hud()}; buy.append(b)});
+  const p = document.createElement('p'); p.textContent = 'Геми випадають зі скриньок і даються за складне щоденне завдання.'; buy.append(p)}
+const cats = [0, 1, 2, 3].map(i => {const b = document.createElement('button'); b.type = 'button'; b.className = 'cat'; b.onclick = () => {cat = i; sure = -1; show(); $('skins').scrollTop = 0}; top.append(b); return b});
 function show() {const vis = (e, on) => on ? e.style.removeProperty('display') : e.style.setProperty('display', 'none', 'important'); let sec = -1;
   for (const e of $('skL').children) {if (e.tagName === 'H2') sec++; vis(e, sec === cat)}
   for (const id of ['petH', 'petL']) if ($(id)) vis($(id), cat === 2);
-  cats.forEach((b, i) => {b.textContent = [['🧍 Скіни', '🔫 Зброя', '🐾 Тваринки'], ['🧍 Skins', '🔫 Weapons', '🐾 Pets'], ['🧍 Skinovi', '🔫 Oružje', '🐾 Ljubimci']][li()][i]; b.classList.toggle('on', i === cat)})}
+  vis(buy, cat === 3); shopBuy();
+  cats.forEach((b, i) => {b.textContent = [['🧍 Скіни', '🔫 Зброя', '🐾 Тваринки', '💎 Купити'], ['🧍 Skins', '🔫 Weapons', '🐾 Pets', '💎 Buy'], ['🧍 Skinovi', '🔫 Oružje', '🐾 Ljubimci', '💎 Kupi']][li()][i]; b.classList.toggle('on', i === cat)})}
 const mt = menuTexts;
 menuTexts = function () {mt(); show()};
 menuTexts();
 })();
+</script>
+<script>
+// restore the equipped skin and weapon once every item is registered
+(() => {const e = window.savedEq; if (e) {if (SKINS[e.sk] && bank.own.includes(e.sk)) bank.sk = e.sk; if (WEAPONS[e.w] && (bank.ow || []).includes(e.w)) bank.w = e.w; keep()} menuTexts(); hud()})();
 </script>
 </body>
 
