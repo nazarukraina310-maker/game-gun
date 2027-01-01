@@ -2633,6 +2633,8 @@ setInterval(() => {const play = !!(net && net.on && run); btn.style.display = pl
 })();
 </script>
 <style>
+.emo{display:flex;flex-wrap:wrap;gap:4px;max-height:110px;overflow:auto;padding:6px}.emo[hidden]{display:none}.emo button{font-size:22px;background:none;border:0;padding:4px;cursor:pointer}.msg.big-emo{font-size:40px}
+#im.talk #gb{display:none}
 #gb{display:block;margin:8px auto;padding:10px 16px;border-radius:14px;border:0;background:#157a3d;color:#fff;font:bold 14px sans-serif}
 #grp{position:fixed;inset:0;z-index:30;background:#0d1426;color:#fff;font:14px sans-serif;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 20px}
 #grp[hidden]{display:none}#grp>div{max-width:480px;margin:auto}
@@ -2655,7 +2657,7 @@ let openG = null;
 const root = $('grp'), box = root.firstChild;
 const all = () => load('slimeGroups:' + me, {}), save = g => store('slimeGroups:' + me, g);
 const gb = el('button', '👥 Створити групу'); gb.id = 'gb'; gb.type = 'button'; $('im').prepend(gb);
-gb.onclick = () => {reset(); openG = null; tick(); root.hidden = false; draw()};
+gb.onclick = () => {editing = false; reset(); openG = null; tick(); root.hidden = false; draw()};
 const button = (text, fn) => {const b = el('button', text); b.type = 'button'; b.onclick = fn; box.append(b)};
 const input = (hint, max) => {const i = el('input'); i.placeholder = hint; i.maxLength = max; box.append(i); return i};
 const names = v => [...new Map(v.split(',').map(n => n.trim().slice(0, 12)).filter(n => n.length > 1).map(n => [key(n), n])).values()];
@@ -2671,54 +2673,110 @@ function picker(skip) {
   q.oninput = () => {filter = q.value; fill()}; q.onkeydown = e => e.stopPropagation(); fill(); refill = fill;
 }
 let refill = null;
-const say = (g, text) => {g.m.push([accs[me].n, text, Date.now(), newId(), g.mem.map(key).filter(k => k !== me)]); g.m = g.m.slice(-50)};
+const say = (g, text, id, kind) => {g.m.push([accs[me].n, text, Date.now(), id || newId(), g.mem.map(key).filter(k => k !== me), kind || '']); g.m = g.m.slice(-50)};
+let editing = false;
+const isAdm = g => key(g.adm || g.mem[0]) === me;
+const shut = () => {reset(); editing = false; root.hidden = true; render(true)};
 function draw() {
   if (root.hidden) return;
-  const old = [...box.querySelectorAll('input')].map(i => [i.value, i === document.activeElement]);
+  const old = [...box.querySelectorAll('input:not([type=file])')].map(i => i.value);
   box.textContent = ''; refill = null;
   const G = all(), g = openG && G[openG];
-  button(adding ? '← До групи' : '← Назад', () => {if (adding) reset(); else {reset(); openG = null; root.hidden = true; render(true)} draw()});
+  button('← Назад', shut);
   if (!me) return box.append(el('p', 'Спочатку увійдіть в ігровий акаунт.'));
   if (lobbyR) return box.append(el('p', 'Групи працюють, коли гру відкрито з файлу в браузері, а не всередині Claude.'));
   if (!g) {
     const n = input('Назва групи', 24); picker([]);
-    button('Створити групу', () => {const mem = [accs[me].n, ...picked.values()].slice(0, 20); if (!n.value.trim() || mem.length < 2) return box.append(el('p', 'Напишіть назву й виберіть хоча б одного гравця.')); const id = newId(), ng = G[id] = {n: n.value.trim(), mem, m: []}; say(ng, 'Нова група «' + ng.n + '»'); save(G); openG = id; reset(); push(); draw()});
-  } else if (adding) {
-    picker(g.mem.map(key));
-    button('Додати в групу', () => {const add = [...picked.values()].slice(0, 20 - g.mem.length); if (add.length) {g.mem.push(...add); say(g, 'Додано: ' + add.join(', ')); save(G)} reset(); push(); draw()});
+    button('Створити групу', () => {const mem = [accs[me].n, ...picked.values()].slice(0, 20); if (!n.value.trim() || mem.length < 2) return box.append(el('p', 'Напишіть назву й виберіть хоча б одного гравця.')); const id = newId(), ng = G[id] = {n: n.value.trim(), mem, adm: accs[me].n, v: 1, m: []}; say(ng, 'Нова група «' + ng.n + '»'); save(G); openG = id; push(); shut()});
+  } else if (editing) {
+    const n = input('Назва групи', 24); n.value = g.n;
+    const f = el('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true; box.append(f);
+    const done = text => {const H = all(), h = H[openG]; h.v = Date.now(); if (text === 'av') {h.av = g.av; say(h, 'Аватарку групи змінено')} else {h.n = text; say(h, 'Нова назва: «' + text + '»')} save(H); push(); shut()};
+    f.onchange = () => {const file = f.files[0]; if (!file) return; const img = new Image(), url = URL.createObjectURL(file); img.onload = () => {const cv = document.createElement('canvas'), d = Math.min(img.width, img.height); cv.width = cv.height = 128; cv.getContext('2d').drawImage(img, (img.width - d) / 2, (img.height - d) / 2, d, d, 0, 0, 128, 128); g.av = cv.toDataURL('image/jpeg', .8); URL.revokeObjectURL(url); done('av')}; img.src = url};
+    button('📷 Змінити аватарку', () => f.click());
+    button('Зберегти назву', () => {if (n.value.trim() && n.value.trim() !== g.n) done(n.value.trim())});
   } else {
-    box.append(el('p', g.n + ': ' + g.mem.join(', ')));
-    button('➕ Додати гравців', () => {reset(); adding = true; draw()});
-    for (const m of g.m) box.append(el('p', m[0] + ': ' + m[1] + (m[4] && m[4].length ? ' 🕓' : '')));
-    const i = input('Повідомлення', 200), send = () => {const text = i.value.trim(); if (!text) return; say(g, text); save(G); i.value = ''; push(); draw()};
-    i.onkeydown = e => {e.stopPropagation(); if (e.key === 'Enter') send()};
-    button('Надіслати', send);
+    picker(g.mem.map(key));
+    button('Додати в групу', () => {const H = all(), h = H[openG], add = [...picked.values()].slice(0, 20 - h.mem.length); if (add.length) {h.mem.push(...add); say(h, 'Додано: ' + add.join(', ')); save(H); push()} shut()});
   }
-  [...box.querySelectorAll('input')].forEach((i, n) => {if (old[n]) {i.value = old[n][0]; if (old[n][1]) i.focus()}});
+  [...box.querySelectorAll('input:not([type=file])')].forEach((i, n) => {if (old[n]) i.value = old[n]});
 }
-// groups are listed together with contacts
+// groups look and work like contacts; emoji for both
+const EMO = '😀 😂 🥰 😎 😭 😡 😱 🤔 😴 🥳 😇 🤪 👍 👎 👏 🙏 💪 👋 ❤️ 💔 🔥 🎉 ⭐ 🏆 🎮 👾 🐱 🐶 🍕 💯'.split(' ');
+const drafts = {}; let emo = false, sure = null;
+const gface = g => {const i = el('i', okAv(g.av || '') ? '' : (g.n[0] || '?').toUpperCase(), 'av'); if (okAv(g.av || '')) i.style.backgroundImage = `url(${g.av})`; return i};
+function post(gid, text, id, kind) {const G = all(), g = G[gid]; if (!g) return; say(g, text, id, kind); save(G); push(); render(true)}
+function chat(gid, g) {
+  const v = $('view'), G = all();
+  if (g.u) {g.u = 0; G[gid] = g; save(G)}
+  v.textContent = ''; $('tabs').style.display = 'none'; $('im').classList.add('talk');
+  const head = el('div', '', 'vh'), back = el('button', '←'), nm = el('span', g.n); back.onclick = () => {openG = null; emo = false; render(true)};
+  nm.append(el('small', g.mem.join(', '))); head.append(back, gface(g), nm);
+  const add = el('button', '➕'); add.title = 'Додати людей'; add.onclick = () => {reset(); adding = true; root.hidden = false; tick(); draw()}; head.append(add);
+  if (isAdm(g)) {const ed = el('button', '✏️'); ed.title = 'Назва й аватарка'; ed.onclick = () => {reset(); editing = true; root.hidden = false; draw()}; head.append(ed)}
+  const list = el('div', '', 'vl');
+  for (const [who, text, at, id, pend, kind] of g.m) {const mine = key(who) === me, bub = el('div', text, mine ? 'msg mine' : 'msg'); if (kind) bub.prepend(media(id, kind)); if (!mine) bub.prepend(el('small', who)); bub.append(el('small', new Date(at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + (mine ? (pend && pend.length ? ' 🕓' : ' ✓') : ''))); list.append(bub)}
+  const foot = el('div', '', 'vf'), f = el('input'), clip = el('button', '📎'), inp = el('input'), go = el('button', '➤');
+  f.type = 'file'; f.accept = 'image/*,video/*'; f.hidden = true; clip.onclick = () => f.click();
+  f.onchange = async () => {const file = f.files[0]; if (!file) return; const kind = file.type.split('/')[0]; if ((kind !== 'image' && kind !== 'video') || file.size > MAX) return alert('Лише фото та відео до 15 МБ.'); const id = newId(); await idb('readwrite', s_ => s_.put(file, id)); post(gid, '', id, kind)};
+  inp.placeholder = 'Повідомлення…'; inp.maxLength = 200;
+  go.onclick = () => {const text = inp.value.trim(); if (!text) return; inp.value = ''; drafts[gid] = ''; post(gid, text)};
+  inp.onkeydown = e => {e.stopPropagation(); if (e.key === 'Enter') go.onclick()};
+  foot.append(f, clip, inp, go); v.append(head, list, foot); setTimeout(() => list.scrollTop = list.scrollHeight);
+}
+function emoji(k) {
+  const v = $('view'), foot = v.querySelector('.vf'); if (!foot) return;
+  const inp = foot.querySelector('input:not([type=file])'), send = foot.lastElementChild; if (!inp) return;
+  inp.value = drafts[k] || ''; inp.oninput = () => drafts[k] = inp.value;
+  const key_ = inp.onkeydown, click = send.onclick;
+  inp.onkeydown = e => {if (e.key === 'Enter') drafts[k] = ''; key_(e)}; send.onclick = e => {drafts[k] = ''; click(e)};
+  const pan = el('div', '', 'emo'), t_ = el('button', '😀'); pan.hidden = !emo;
+  for (const c of EMO) {const b = el('button', c); b.onclick = () => {inp.value = (inp.value + c).slice(0, 200); drafts[k] = inp.value}; pan.append(b)}
+  t_.onclick = () => {emo = !emo; pan.hidden = !emo}; foot.prepend(t_); v.insertBefore(pan, foot);
+  for (const m of v.querySelectorAll('.msg')) {const own = [...m.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(); if (own && own.length <= 12 && /^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(own)) m.classList.add('big-emo')}
+}
 const baseRender = render;
-render = function (force) {baseRender(force); if ($('im').hidden || tab !== 'fr' || open || !me) return; const G = all();
-  for (const id in G) {const b = el('button', '', 'fr'), s_ = el('span', '👥 ' + G[id].n), last = G[id].m[G[id].m.length - 1]; s_.append(el('small', G[id].mem.length + ' гравців' + (last ? ' · ' + last[1].slice(0, 24) : ''))); b.append(s_); b.onclick = () => {reset(); openG = id; root.hidden = false; draw()}; $('view').prepend(b)}};
-function push() {
+render = function (force) {
+  const had = document.activeElement && $('view').contains(document.activeElement);
+  baseRender(force); if ($('im').hidden || !me) return;
+  const G = all(), v = $('view'); let k = null;
+  if (tab === 'fr' && !open) {
+    if (openG && G[openG]) {chat(openG, G[openG]); k = openG}
+    else for (const id in G) {const g = G[id], b = el('button', '', 'fr'), s_ = el('span', g.n + (g.u ? ' 🔴 ' + g.u : '')), last = g.m[g.m.length - 1];
+      if (!Object.keys(book).length) v.querySelector(':scope>p')?.remove();
+      s_.append(el('small', '👥 ' + g.mem.length + (last ? ' · ' + (last[1] || '📷').slice(0, 24) : ''))); b.append(gface(g), s_); b.onclick = () => {openG = id; emo = false; render(true)};
+      const del = el('button', sure === id ? P[lang][2] : '🗑', 'del'); del.onclick = () => {if (sure !== id) {sure = id; return render(true)} const H = all(); delete H[id]; save(H); const left = load('slimeLeft:' + me, []); left.push(id); store('slimeLeft:' + me, left); sure = null; render(true)};
+      const row = el('div', '', 'frow'); row.append(b, del); v.append(row)}
+  } else if (open) k = open;
+  if (k) {emoji(k); if (had) v.querySelector('.vf input:not([type=file])')?.focus()}
+};
+async function push() {
   if (!me || lobbyR) return; const G = all();
   for (const gid in G) {const g = G[gid]; for (const m of g.m) for (const k of m[4] || []) {
     const name = g.mem.find(n => key(n) === k); if (!name) continue; contact(name); saveBook();
     const c = conns[k]; if (!c || !c.open) {dial(k); continue}
-    const id = m[3] + '~' + k; if (Date.now() - (flying[id] || 0) < 15000) continue; flying[id] = Date.now();
-    c.send({grp: {id: gid, n: g.n, mem: g.mem}, from: accs[me].n, mid: m[3], text: m[1]})}}
+    const id = m[3] + '~' + k; if (Date.now() - (flying[id] || 0) < (m[5] ? 60000 : 15000)) continue; flying[id] = Date.now();
+    const d = {grp: {id: gid, n: g.n, mem: g.mem, adm: g.adm || g.mem[0], av: g.av || '', v: g.v || 1}, from: accs[me].n, mid: m[3], text: m[1]};
+    if (m[5]) {const f = await idb('readonly', s_ => s_.get(m[3])).catch(() => null); if (!f) continue; d.file = await f.arrayBuffer(); d.type = f.type}
+    c.send(d)}}
 }
 const base = onData;
 onData = async function (d, conn) {
   if (!d || !me) return base(d, conn);
-  if (d.gack) {const G = all(), [gid, mid] = d.gack; const m = G[gid] && G[gid].m.find(m => m[3] === mid); if (m && conn) {m[4] = (m[4] || []).filter(k => uid(k) !== conn.peer); save(G); draw()} return}
+  if (d.gack) {const G = all(), [gid, mid] = d.gack; const m = G[gid] && G[gid].m.find(m => m[3] === mid); if (m && conn) {m[4] = (m[4] || []).filter(k => uid(k) !== conn.peer); save(G); render()} return}
   if (!d.grp) return base(d, conn);
   const from = String(d.from || '').slice(0, 12), gid = String(d.grp.id || '').slice(0, 60), mid = String(d.mid || '').slice(0, 60), mem = names([].concat(d.grp.mem).join(',')).slice(0, 20), keys = mem.map(key);
   if (!conn || conn.peer !== uid(from) || !gid || !mid || gid === '__proto__' || !keys.includes(me) || !keys.includes(key(from))) return;
+  if (load('slimeLeft:' + me, []).includes(gid)) return conn.send({gack: [gid, mid]});
+  let kind = ''; const type = String(d.type || '');
+  if (d.file && d.file.byteLength <= MAX && /^(image|video)\//.test(type)) {try {await idb('readwrite', s_ => s_.put(new Blob([d.file], {type}), mid)); kind = type.split('/')[0]} catch (e) {return}}
   const G = all(); if (Object.hasOwn(G, gid) && !G[gid].mem.map(key).includes(key(from))) return;
-  const g = Object.hasOwn(G, gid) ? G[gid] : (G[gid] = {n: String(d.grp.n || '').slice(0, 24), mem, m: []});
+  const av = okAv(String(d.grp.av || '')) ? String(d.grp.av) : '', ver = +d.grp.v || 1, nm = String(d.grp.n || '').slice(0, 24);
+  const g = Object.hasOwn(G, gid) ? G[gid] : (G[gid] = {n: nm, av, v: ver, adm: String(d.grp.adm || mem[0]).slice(0, 12), mem, m: []});
+  if (key(from) === key(g.adm || g.mem[0]) && ver > (g.v || 1)) {g.n = nm; g.av = av; g.v = ver}
   g.mem = names([...g.mem, ...mem].join(',')).slice(0, 20);
-  if (!g.m.some(m => m[3] === mid)) {g.m.push([from, String(d.text || '').slice(0, 200), Date.now(), mid]); g.m = g.m.slice(-50); save(G); sfx(700, 900, .1, 'sine', .12); line('👥 ' + from, String(d.text || '').slice(0, 60)); draw()}
+  if (!g.m.some(m => m[3] === mid)) {const text = String(d.text || '').slice(0, 200); g.m.push([from, text, Date.now(), mid, [], kind]); g.m = g.m.slice(-50); if (openG !== gid || $('im').hidden) g.u = (g.u || 0) + 1; save(G); sfx(700, 900, .1, 'sine', .12); line('👥 ' + from, (text || '📷').slice(0, 60)); render()}
+  else save(G);
   conn.send({gack: [gid, mid]});
 };
 setInterval(() => {push(); if (!root.hidden && refill) refill()}, 3000);
