@@ -3080,6 +3080,7 @@ function accept(c) {
 const label = b => b.id || b.textContent.replace(/[\d/()+·:★]+/g, '').trim();
 const find = k => [...document.querySelectorAll('button')].find(b => !b.closest('#m4bar,#xt,#menu') && label(b) === k);
 function press(p, k) {
+  if (k.startsWith('hm:')) {const [, op, t, a, b] = k.split(':'), hm = s.homes || (s.homes = []); if (op === 'add') {if (hm.length < 200) hm.push([t, +a, +b])} else {const i = hm.findIndex(h => h[0] === t && Math.hypot(h[1] - a, h[2] - b) < 90); if (i >= 0) hm.splice(i, 1)} return}
   const old = [s.x, s.y, s.ang]; s.x = p.x; s.y = p.y; s.ang = p.ang;
   let b = find(k), opened = null; if (!b) {opened = $('bd').querySelector('button'); if (opened) opened.click(); b = find(k)}
   if (b) b.click(); if (opened) $('bd').querySelector('button').click();
@@ -3087,10 +3088,12 @@ function press(p, k) {
 }
 document.addEventListener('click', e => {
   if (!G || G.host || !e.isTrusted) return; const b = e.target.closest('button');
-  if (!b || b.closest('#m4bar,#xt,#menu') || /Будувати|Закрити|⚙/.test(b.textContent)) return;
+  if (!b || b.closest('#m4bar,#xt,#menu,#vgP,#h3,#vc,#vgB,#t3,#trB,#trP,.loc') || /Будувати|Закрити|⚙/.test(b.textContent)) return;
   e.stopPropagation(); e.preventDefault(); G.cmd = [++G.cid, label(b)];
 }, true);
 const SKIP = ['splat', 'fx', 'tr', 'f'];
+window.mates = () => G ? (G.host ? Object.values(G.pl) : G.others || []) : s.f ? [s.f] : [];
+window.sendHome = (op, k, a, b) => {if (G && !G.host) G.cmd = [++G.cid, ['hm', op, k, a || Math.round(s.x), b || Math.round(s.y)].join(':')]};
 window.g4 = () => G && {code: '4-' + G.code, me: G.host ? 'host' : G.peer.id, others: G.host ? Object.keys(G.pl) : (G.others || []).map(p => p.id)};
 const up4 = update; update = function (dt) {
   if (!G || !G.host) return up4(dt);
@@ -3151,7 +3154,7 @@ const b = el_('button', '👥 Гра на 4 гравців', $('menu')); b.id = 
 // houses are drawn after the grass, and smaller
 const tx = textures; textures = function () {tx(); for (const d of decor) {if (!d.b) continue; const a = d.x * SZ + LO, b = d.y * SZ + LO; if (a < CX - 90 || a > CX + VW + 90 || b < CY - 90 || b > CY + VH + 110) continue; x.save(); x.translate(a, b); x.scale(.65, .65); building(0, 0, d.b); x.restore()}};
 // building for killed slimes
-const COST = {wall: 30, gun: 100, heal: 60, ice: 50, mine: 20}, box = $('bd'), list = () => window.netBL || bank.bl || (bank.bl = []), free = () => (bank.tk || 0) - (bank.bs || 0);
+const COST = {wall: 30, gun: 100, heal: 60, ice: 50, mine: 20}, box = $('bd'), list = () => window.netBL || bank.bl || (bank.bl = []), free = () => (bank.tk || 0) - (bank.bs || 0) - (bank.ts || 0);
 let openB = false, note = '';
 const btn = (t, fn) => {const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => {b.blur(); fn(); paint()}; box.append(b)};
 function place(k) {
@@ -3171,10 +3174,11 @@ function upgrade() {
   o[3] = lv + 1; o[4] = undefined; bank.bs += COST[o[0]]; keep(); note = 'Рівень ' + o[3];
 }
 function paint() {
-  const key_ = [openB, note, openB && free()].join(); if (key_ === last) return; last = key_; box.textContent = '';
+  box.classList.toggle('open', openB); const key_ = [openB, note, openB && free()].join(); if (key_ === last) return; last = key_; box.textContent = '';
   btn(openB ? '✖ Закрити' : '🔨 Будувати', () => {openB = !openB; note = ''});
   if (!openB) return;
-  btn('🧱 Стіна · ' + COST.wall, () => place('wall')); btn('💣 Гранатомет · ' + COST.gun, () => place('gun')); btn('💚 Лікувальна вежа · ' + COST.heal, () => place('heal')); btn('❄️ Пастка · ' + COST.ice, () => place('ice')); btn('💥 Міна · ' + COST.mine, () => place('mine')); btn('⬆ Покращити', upgrade); btn('⛏ Зламати', remove);
+  btn('🧱 Стіна · ' + COST.wall, () => place('wall')); btn('💣 Гранатомет · ' + COST.gun, () => place('gun')); btn('💚 Лікувальна вежа · ' + COST.heal, () => place('heal')); btn('❄️ Пастка · ' + COST.ice, () => place('ice')); btn('💥 Міна · ' + COST.mine, () => place('mine')); btn('⬆ Покращити', upgrade); btn('⛏ Зламати', () => {if (!(window.unput && unput())) remove()});
+  for (const [k, t, n] of [['block', '🟫 Блок', 2], ['sblock', '⬜ Камінь', 3], ['door', '🚪 Двері', 3], ['house', '🏠 Будинок', 15]]) {btn(t + ' · ' + n, () => {if (free() < n) return note = 'Бракує вбитих слаймів'; if (window.put(k)) {bank.bs = (bank.bs || 0) + n; keep(); note = ''}}); box.lastChild.className = 'loc'}
   btn('Є слаймів: ' + free() + (note ? ' · ' + note : ''), () => { });
 }
 setInterval(() => {box.style.display = run && (!fvf || window.netBL) && (!net || net.host) ? 'block' : 'none'; paint()}, 300);
@@ -3287,42 +3291,40 @@ $('qB').onclick = () => {$('quests').hidden = true; menuTexts(); $('skins').hidd
 const R = {wood: ['🪵', 'Дерево', '#8a5a2b'], stone: ['🪨', 'Камінь', '#8d9098'], iron: ['⚙️', 'Залізо', '#c9d2dc'], gold: ['🟡', 'Золото', '#ffc928'], dia: ['💎', 'Діаманти', '#63e6ff'], ruby: ['🔴', 'Рубіни', '#ff3b63'], em: ['🟢', 'Смарагди', '#25d366'], plank: ['🟫', 'Дошки', '#b8864b'], stick: ['🥢', 'Палки', '#c99a5b'], myth: ['🔷', 'Міфрил', '#5f8dff'], obs: ['⬛', 'Обсидіан', '#2a1440'], ame: ['🟣', 'Аметист', '#b266ff'], sun: ['🔶', 'Сонячний камінь', '#ff8a1a']};
 const ARMOR = [['🛡 Залізна броня', {iron: 30}, .25, '#c9d2dc'], ['🛡 Золота броня', {gold: 30}, .35, '#ffc928'], ['🛡 Алмазна броня', {dia: 30, iron: 10, gold: 10}, .5, '#63e6ff'], ['🛡 Міфрилова (світ 1)', {myth: 30}, .58, '#5f8dff'], ['🛡 Обсидіанова (світ 2)', {obs: 30}, .64, '#6a3aa0'], ['🛡 Аметистова (світ 3)', {ame: 30}, .7, '#b266ff'], ['🛡 Сонячна (світ 4)', {sun: 30}, .76, '#ff8a1a']];
 window.armor = () => ARMOR[bank.arm ?? -1];
-const HOME = {hut: ['🛖 Хатина', {wood: 15}], house: ['🏠 Будинок', {wood: 30, stone: 20}], castle: ['🏰 Замок', {stone: 100, iron: 30, gold: 10}], farm: ['🌾 Ферма (лікує)', {wood: 20, stone: 5}], mine: ['⛏ Шахта (дає камінь і залізо)', {wood: 40, stone: 30}], fence: ['🪵 Паркан', {wood: 4}], lamp: ['🏮 Ліхтар', {iron: 2, wood: 2}], well: ['⛲ Колодязь', {stone: 25}], statue: ['🗿 Статуя з самоцвітів', {dia: 5, ruby: 5, gold: 10}]};
-const VX = 800, VY = 3200;
-const res = () => bank.res || (bank.res = {}), homes = () => bank.homes || (bank.homes = []), have = k => res()[k] || 0, give = (k, n) => {res()[k] = have(k) + n; keep()};
+const HOME = {block: ['🟫 Блок', {plank: 2}], sblock: ['⬜ Кам’яний блок', {stone: 2}], door: ['🚪 Двері', {plank: 3}], bench: ['🧰 Верстак', {}], hut: ['🛖 Хатина', {wood: 15}], house: ['🏠 Будинок', {wood: 30, stone: 20}], castle: ['🏰 Замок', {stone: 100, iron: 30, gold: 10}], farm: ['🌾 Ферма (лікує)', {wood: 20, stone: 5}], mine: ['⛏ Шахта (дає камінь і залізо)', {wood: 40, stone: 30}], fence: ['🪵 Паркан', {wood: 4}], lamp: ['🏮 Ліхтар', {iron: 2, wood: 2}], well: ['⛲ Колодязь', {stone: 25}], statue: ['🗿 Статуя з самоцвітів', {dia: 5, ruby: 5, gold: 10}]};
+const VX = 800, VY = 3200; let local = [];
+const SOLID = {block: 18, sblock: 18, door: 18, bench: 18, hut: 22, house: 32, castle: 48, well: 18, statue: 18, fence: 14};
+const res = () => bank.res || (bank.res = {}), homes = () => net && !net.host ? local : s.homes || (s.homes = []), have = k => res()[k] || 0, give = (k, n) => {res()[k] = have(k) + n; keep()};
 // resources at the same places for every player
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const nodes = [];
 for (let i = 0; i < 2600; i++) {const q = rnd(), k = q < .34 ? 'wood' : q < .6 ? 'stone' : q < .74 ? 'iron' : q < .84 ? 'gold' : q < .9 ? 'em' : q < .95 ? 'ruby' : 'dia', near = i < 160, a = rnd() * 7, d = near ? 380 + rnd() * 1100 : 0;
   nodes.push({k, x: near ? VX + Math.cos(a) * d : LO + 200 + rnd() * (SZ - 400), y: near ? VY + Math.sin(a) * d : LO + 200 + rnd() * (SZ - 400), hp: 6, back: 0})}
 CORN.slice(0, 4).forEach(([cx_, cy_], w) => {for (let i = 0; i < 30; i++) {const a = rnd() * 7, d = 90 + rnd() * 330; nodes.push({k: ['myth', 'obs', 'ame', 'sun'][w], x: cx_ + Math.cos(a) * d, y: cy_ + Math.sin(a) * d, hp: 6, back: 0})}});
-const folk = Array.from({length: 14}, (_, i) => ({x: VX + rnd() * 500 - 250, y: VY + rnd() * 360 - 180, tx: VX, ty: VY, f: ['👨‍🌾', '👩‍🌾', '🧙', '👷', '👩‍🍳', '🧑‍🔧', '👵'][i % 7]}));
+const towns = [[VX, VY], ...Array.from({length: 24}, (_, i) => {const a = rnd() * 7, d = i < 6 ? 2500 + rnd() * 2500 : 4000 + rnd() * 16000; return [Math.round(800 + Math.cos(a) * d), Math.round(800 + Math.sin(a) * d)]})];
+const folk = Array.from({length: towns.length * 6}, (_, i) => ({h: towns[i / 6 | 0], x: towns[i / 6 | 0][0] + rnd() * 400 - 200, y: towns[i / 6 | 0][1] + rnd() * 300 - 150, tx: towns[i / 6 | 0][0], ty: towns[i / 6 | 0][1], f: ['👨‍🌾', '👩‍🌾', '🧙', '👷', '👩‍🍳', '🧑‍🔧', '👵'][i % 7]}));
 const seen = (a, b) => a > CX - 120 && a < CX + VW + 120 && b > CY - 120 && b < CY + VH + 140;
 let last = Date.now();
 const tx = textures; textures = function () {
   tx(); const dt = Math.min(.05, (Date.now() - last) / 1000); last = Date.now(); x.save(); x.textAlign = 'center';
-  circle(VX, VY, 320, '#d9c08a88'); x.fillStyle = '#fff'; x.font = 'bold 26px sans-serif'; x.fillText('🏘 Село', VX, VY - 330);
-  for (let i = 0; i < 10; i++) {const a = i * .628, p = VX + Math.cos(a) * 270, q = VY + Math.sin(a) * 270; if (seen(p, q)) building(p, q, 1 + i % 2)}
+  for (const [tx_, ty_] of towns) {if (!seen(tx_, ty_) && Math.hypot(tx_ - s.x, ty_ - s.y) > 900) continue; circle(tx_, ty_, 320, '#d9c08a88'); x.fillStyle = '#fff'; x.font = 'bold 26px sans-serif'; x.fillText('🏘 Село', tx_, ty_ - 330);
+    for (let i = 0; i < 10; i++) {const p = tx_ + Math.cos(i * .628) * 270, q = ty_ + Math.sin(i * .628) * 270; if (seen(p, q)) building(p, q, 1 + i % 2)}}
   for (const n of nodes) {if (n.back > Date.now() || !seen(n.x, n.y)) continue;
-    if (n.k === 'wood') {x.fillStyle = '#6b431d'; x.fillRect(n.x - 5, n.y - 8, 10, 24); circle(n.x, n.y - 20, 20, '#2f8f3a')} else {circle(n.x, n.y, 18, '#6d7078'); circle(n.x - 5, n.y - 5, 6, R[n.k][2]); circle(n.x + 7, n.y + 4, 5, R[n.k][2])}}
-  for (const [k, p, q] of homes()) {if (!seen(p, q)) continue; x.font = (k === 'castle' ? 74 : k === 'house' ? 52 : k === 'fence' ? 24 : 38) + 'px sans-serif'; x.fillStyle = '#fff'; x.fillText(HOME[k][0].split(' ')[0], p, q + 14)}
-  for (const v of folk) {const d = Math.hypot(v.tx - v.x, v.ty - v.y); if (d < 5) {v.tx = VX + Math.random() * 500 - 250; v.ty = VY + Math.random() * 360 - 180} else {v.x += (v.tx - v.x) / d * 45 * dt; v.y += (v.ty - v.y) / d * 45 * dt}
-    if (seen(v.x, v.y)) {x.font = '28px sans-serif'; x.fillStyle = '#000'; x.fillText(v.f, v.x, v.y)}}
+    if (n.k === 'wood') {const z = 30 + Math.abs(n.x) % 25; oval(n.x + z * .5, n.y + z * .6, z, z * .6, '#0006'); x.fillStyle = '#5a3a1e'; x.fillRect(n.x - 6, n.y - 4, 12, z); for (const [i, j] of [[-.5, 0], [.5, .05], [0, -.45], [0, .1]]) ball(n.x + i * z, n.y + j * z - 8, z * .65, '#6fb552', '#123d1d')} else {circle(n.x, n.y, 18, '#6d7078'); circle(n.x - 5, n.y - 5, 6, R[n.k][2]); circle(n.x + 7, n.y + 4, 5, R[n.k][2])}}
+  for (const [k, p, q] of homes()) {if (!seen(p, q)) continue;
+    if (k === 'block' || k === 'sblock' || k === 'door') {x.fillStyle = k === 'sblock' ? '#8d9098' : k === 'door' ? '#6b3f1c' : '#b8864b'; x.fillRect(p - 18, q - 18, 36, 36); x.strokeStyle = '#3a240f'; x.lineWidth = 2; x.strokeRect(p - 18, q - 18, 36, 36); if (k === 'door') circle(p + 9, q, 3, '#ffd23c'); continue}
+    x.font = (k === 'castle' ? 74 : k === 'house' ? 52 : k === 'fence' ? 24 : 38) + 'px sans-serif'; x.fillStyle = '#fff'; x.fillText(HOME[k][0].split(' ')[0], p, q + 14)}
+  for (const v of folk) {const d = Math.hypot(v.tx - v.x, v.ty - v.y); if (d < 5) {v.tx = v.h[0] + Math.random() * 400 - 200; v.ty = v.h[1] + Math.random() * 300 - 150} else {v.x += (v.tx - v.x) / d * 45 * dt; v.y += (v.ty - v.y) / d * 45 * dt}
+    if (seen(v.x, v.y)) {x.fillStyle = '#33415c'; x.fillRect(v.x - 7, v.y + 4, 5, 10); x.fillRect(v.x + 2, v.y + 4, 5, 10); x.fillStyle = '#7a4fb0'; x.fillRect(v.x - 9, v.y - 13, 18, 19); circle(v.x, v.y - 20, 8, '#e2b08a'); x.fillStyle = '#7a5a2c'; x.fillRect(v.x - 11, v.y - 28, 22, 4); x.fillRect(v.x - 6, v.y - 34, 12, 7)}}
   x.restore();
 };
 // mining: click or tap a tree or a rock next to you
 let hitAt = 0;
-c.addEventListener('pointerdown', e => {
-  if (!run || paused || !s || s.hp <= 0 || Date.now() - hitAt < 250) return;
-  const q = c.getBoundingClientRect(), a = CX + (e.clientX - q.left) * VW / q.width, b = CY + (e.clientY - q.top) * VH / q.height;
-  const n = nodes.find(n => n.back < Date.now() && Math.hypot(n.x - a, n.y - (n.k === 'wood' ? 12 : 0) - b) < 36); if (!n || Math.hypot(n.x - s.x, n.y - s.y) > 150) return;
-  hit(n);
-});
 function hit(n) {
   hitAt = Date.now(); if (n.k !== 'wood' && !bank.pick) return line('⛏', 'Спочатку зробіть кайло');
   give(n.k, 1); sfx(220, 100, .1, 'square', .15); burst(n.x, n.y - 10, n.k === 'wood' ? 30 : 220, 8); line(R[n.k][0], '+1 ' + R[n.k][1]); if (--n.hp <= 0) {n.hp = 6; n.back = Date.now() + 60000}
 }
-window.W3 = {nodes, folk, mine: n => {if (Date.now() - hitAt >= 250) hit(n)}};
+window.W3 = {nodes, folk, towns, homes: () => homes(), mine: () => {}};
 // farms and mines
 let tick = 0;
 setInterval(() => {
@@ -3331,18 +3333,35 @@ setInterval(() => {
   if (tick % 25 === 0) {const m = homes().filter(h => h[0] === 'mine').length; if (m) {give('stone', m); give('iron', Math.ceil(m / 2))}}
 }, 600);
 // panel: bag, building, trading
-const open_ = $('lf'), vgB = document.createElement('button'); vgB.id = 'vgB'; vgB.type = 'button'; vgB.textContent = '🎒 Інвентар і село'; window.openBag = panel; window.bagItems = () => [...(bank.pick ? [['⛏', '']] : []), ...(bank.bench ? [['🧰', '']] : []), ...Object.entries(R).filter(([k]) => have(k)).map(([k, r]) => [r[0], have(k)])]; open_.append($('vc'), $('bd'), vgB);
+const open_ = $('lf'), vgB = document.createElement('button'); vgB.id = 'vgB'; vgB.type = 'button'; vgB.textContent = '🎒 Інвентар'; window.openBag = panel; window.bagItems = () => [...(bank.pick ? [['⛏', '']] : []), ...(bank.bench ? [['🧰', '']] : []), ...Object.entries(R).filter(([k]) => have(k)).map(([k, r]) => [r[0], have(k)])]; open_.append($('vc'), $('bd'), vgB);
 const can = cost => Object.entries(cost).every(([k, n]) => have(k) >= n), pay = cost => {for (const k in cost) give(k, -cost[k])}, txt = cost => Object.entries(cost).map(([k, n]) => R[k][0] + n).join(' ');
 const TRADE = [['10 дерева → 🟢1', {wood: 10}, () => give('em', 1)], ['10 каменю → 🟢1', {stone: 10}, () => give('em', 1)], ['5 заліза → 🟢2', {iron: 5}, () => give('em', 2)], ['1 діамант → 🟢5', {dia: 1}, () => give('em', 5)], ['🟢3 → 200 монет', {em: 3}, () => bank.d += 200], ['🟢5 → 💎20 гемів', {em: 5}, () => bank.gm = (bank.gm || 0) + 20], ['🟢8 → 📦 скринька', {em: 8}, () => bank.chest = (bank.chest || 0) + 1], ['🟢4 → 30 дерева і 20 каменю', {em: 4}, () => {give('wood', 30); give('stone', 20)}]];
+function put(k) {
+  const d = 36 + (SOLID[k] || 20), a = Math.round((s.x + Math.cos(s.ang) * d) / 36) * 36, b_ = Math.round((s.y + Math.sin(s.ang) * d) / 36) * 36;
+  if (homes().length >= 200 || homes().some(h => Math.hypot(h[1] - a, h[2] - b_) < 30)) {line('⚠️', 'Тут уже зайнято'); return false}
+  homes().push([k, a, b_]); if (window.sendHome) sendHome('add', k, a, b_); return true;
+}
+// walls stop players and slimes, doors stop only slimes
+function shove(o, rad, isSlime) {
+  const solid = [...homes().filter(h => SOLID[h[0]] && (isSlime || h[0] !== 'door')).map(h => [h[1], h[2], SOLID[h[0]]]), ...(window.netBL || bank.bl || []).filter(h => h[0] === 'wall' || h[0] === 'gun').map(h => [h[1], h[2], 17])];
+  for (const [a, b_, r] of solid) {const dx = o.x - a, dy = o.y - b_, m = r + rad; if (Math.abs(dx) >= m || Math.abs(dy) >= m) continue; if (Math.abs(dx) > Math.abs(dy)) o.x = a + (dx < 0 ? -m : m); else o.y = b_ + (dy < 0 ? -m : m)}
+}
+const ct = control; control = function (dt) {const r = ct(dt); shove(s, 9, false); return r};
+const up = update; update = function (dt) {up(dt); if (net && !net.host) return; for (const e of s.sl) shove(e, e.big ? 36 : 12, true)};
+const rs = reset; reset = function (...q) {rs(...q); local = []; bank.bl = []; bank.bs = 0; delete bank.homes; keep()};
+window.put = k => put(k);
+window.unput = () => {const i = homes().findIndex(h => Math.hypot(h[1] - s.x, h[2] - s.y) < 70); if (i < 0) return false; const [k] = homes().splice(i, 1)[0]; bank.bs = Math.max(0, (bank.bs || 0) - ({block: 2, sblock: 3, door: 3, house: 15}[k] || 0)); keep(); if (window.sendHome) sendHome('del', k, 0, 0); return true};
 function panel() {
   let o = $('vgP'); const top = o ? o.scrollTop : 0; if (o) o.remove(); o = document.createElement('div'); o.id = 'vgP'; document.body.append(o);
   const p = t => {const e = document.createElement('p'); e.textContent = t; o.append(e)}, b = (t, fn, off) => {const e = document.createElement('button'); e.type = 'button'; e.textContent = t; e.disabled = off; e.onclick = fn; o.append(e)};
   b('✖ Закрити', () => o.remove());
   p(Object.entries(R).map(([k, r]) => r[0] + ' ' + r[1] + ': ' + have(k)).join(' · '));
   p('Щоб добувати, підійдіть до дерева чи каменю.');
-  b('🧭 Перейти в село', () => {s.x = VX; s.y = VY; o.remove()}); b('🏰 Повернутися до фортеці', () => {s.x = 800; s.y = 1110; o.remove()});
+  b('🏰 Повернутися до фортеці', () => {s.x = 800; s.y = 1110; o.remove()});
   p('Крафт');
-  const make = (name, cost, fn, done, needBench) => b(name + ' · ' + txt(cost) + (done ? ' ✅' : needBench && !bank.bench ? ' (потрібен верстак)' : ''), () => {if (!can(cost)) return; pay(cost); fn(); keep(); panel()}, done || !can(cost) || needBench && !bank.bench);
+  const atBench = () => homes().some(h => h[0] === 'bench' && Math.hypot(h[1] - s.x, h[2] - s.y) < 110);
+  if (bank.bench && !homes().some(h => h[0] === 'bench')) b('🧰 Поставити верстак', () => {put('bench'); panel()});
+  const make = (name, cost, fn, done, needBench) => b(name + ' · ' + txt(cost) + (done ? ' ✅' : needBench && !atBench() ? ' (станьте біля верстака)' : ''), () => {if (!can(cost)) return; pay(cost); fn(); keep(); panel()}, done || !can(cost) || needBench && !atBench());
   make('🟫 4 дошки', {wood: 1}, () => give('plank', 4)); make('🧰 Верстак', {plank: 4}, () => bank.bench = true, bank.bench); make('🥢 4 палки', {plank: 2}, () => give('stick', 4), false, true);
   make('⛏ Кайло', {plank: 3, stick: 2}, () => bank.pick = true, bank.pick, true); make('🔫 20 куль', {iron: 1}, () => bank.ammo = (bank.ammo ?? 120) + 20);
   p('Броня (менше урону)');
@@ -3351,46 +3370,12 @@ function panel() {
   const close = folk.some(v => Math.hypot(v.x - s.x, v.y - s.y) < 130);
   if (close) for (const [name, cost, get] of TRADE) b(name, () => {if (!can(cost)) return; pay(cost); get(); keep(); panel()}, !can(cost)); else p('Підійдіть до жителя в селі.');
   p('Будівництво (ставиться там, де ви стоїте)');
-  for (const k in HOME) b(HOME[k][0] + ' · ' + txt(HOME[k][1]), () => {if (!can(HOME[k][1]) || homes().length >= 200) return; pay(HOME[k][1]); homes().push([k, Math.round(s.x), Math.round(s.y - 40)]); keep(); panel()}, !can(HOME[k][1]));
-  b('⛏ Розібрати найближчу будівлю (ресурси повернуться)', () => {const i = homes().findIndex(h => Math.hypot(h[1] - s.x, h[2] - s.y + 40) < 80); if (i < 0) return; const [k] = homes().splice(i, 1)[0]; for (const [r, n] of Object.entries(HOME[k][1])) give(r, n); panel()});
+  for (const k in HOME) if (k !== 'bench') b(HOME[k][0] + ' · ' + txt(HOME[k][1]), () => {if (!can(HOME[k][1]) || homes().length >= 200) return; if (!put(k)) return; pay(HOME[k][1]); panel()}, !can(HOME[k][1]));
+  b('⛏ Розібрати найближчу будівлю (ресурси повернуться)', () => {const i = homes().findIndex(h => Math.hypot(h[1] - s.x, h[2] - s.y) < 90); if (i < 0) return; const [k] = homes().splice(i, 1)[0]; for (const [r, n] of Object.entries(HOME[k][1])) give(r, n); if (window.sendHome) sendHome('del', k, 0, 0); panel()});
   o.scrollTop = top;
 }
 vgB.onclick = () => {vgB.blur(); panel()};
 setInterval(() => {vgB.style.display = run ? 'block' : 'none'; if (!run && $('vgP')) $('vgP').remove(); const L = {uk: '👥 Гра на 4 гравців', en: '👥 4-player game', hr: '👥 Igra za 4 igrača'}[lang]; if ($('m4B').textContent !== L) $('m4B').textContent = L}, 400);
-})();
-</script>
-<style>#hb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:10;display:none;gap:3px;width:min(520px,98vw)}
-#hb button{flex:1;min-width:0;height:48px;padding:0;border-radius:8px;border:2px solid #fff5;background:#101830e0;color:#fff;font:bold 11px sans-serif;overflow:hidden}
-#hb button.on{border-color:#ffd23c;background:#6b4a00}#xt{bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}</style>
-<div id="hb"></div>
-<script>
-// hotbar: three pistols with ammo and seven item slots
-(() => {
-const P = [['Пістолет', 12, .3, 1], ['Швидкий', 24, .14, .7], ['Важкий', 6, .6, 3]], bar = $('hb'), mag = P.map(p => p[1]);
-let sel = 0, reload = 0;
-const slots = Array.from({length: 10}, (_, i) => {const b = document.createElement('button'); b.type = 'button'; b.onclick = () => {b.blur(); if (i < 3) {sel = sel === i ? -1 : i; reload = 0} else if (window.openBag) openBag(); paint()}; bar.append(b); return b});
-const ammo = () => bank.ammo ?? 120;
-function paint() {
-  bar.style.display = run && !fvf && (!net || net.host) ? 'flex' : 'none';
-  const items = window.bagItems ? bagItems() : [];
-  slots.forEach((b, i) => {const t = i < 3 ? '🔫 ' + P[i][0] + ' ' + mag[i] : items[i - 3] ? items[i - 3].join(' ') : ''; if (b.textContent.trim() !== t.trim()) b.textContent = t; b.classList.toggle('on', i === sel)});
-  slots[0].title = 'Куль у запасі: ' + ammo();
-  if (sel >= 0 && reload > 0) slots[sel].textContent = '⏳'; else if (sel >= 0) slots[sel].textContent = mag[sel] + '/' + ammo() + ' ' + P[sel][0];
-}
-setInterval(paint, 250);
-const up = update; update = function (dt) {
-  const hp = s.hp, st = s, p = P[sel], idx = bank.w || 0, orig = WEAPONS[idx], old = new Set(s.b);
-  if (p) WEAPONS[idx] = {...orig, cd: reload > 0 || !mag[sel] ? .5 : p[2], m: p[3], n: 1};
-  try {up(dt)} finally {WEAPONS[idx] = orig}
-  if (s !== st) return;
-  const a = window.armor && armor(); if (a && s.hp < hp && s.hp > 0) s.hp += (hp - s.hp) * a[2];
-  if (!p || (net && !net.host)) return;
-  const shots = s.b.filter(b => !old.has(b) && !b.own && Math.hypot(b.vx, b.vy) > 100);
-  if (shots.length) {if (reload > 0 || !mag[sel]) s.b = s.b.filter(b => !shots.includes(b)); else mag[sel]--}
-  if (!mag[sel] && reload <= 0 && ammo() > 0) {reload = 1.5; line('🔫', 'Перезарядка…')}
-  if (reload > 0 && (reload -= dt) <= 0) {const n = Math.min(p[1] - mag[sel], ammo()); mag[sel] += n; bank.ammo = ammo() - n; keep()}
-};
-const dr = draw; draw = function () {dr(); const a = window.armor && armor(); if (!a) return; x.save(); x.strokeStyle = a[3]; x.lineWidth = 4; x.beginPath(); x.arc(s.x - CX, s.y - CY, 22, 0, 7); x.stroke(); x.restore()};
 })();
 </script>
 <style>
@@ -3417,7 +3402,10 @@ const group = (x_, z, parent) => {const g = new T.Group(); g.position.set(x_, 0,
 function tree(x_, z, p) {const g = group(x_, z, p); mesh(cyl(5, 9, 60), mat('#5b3a1e'), 0, 30, 0, g); [[34, 62, 0], [28, 88, 6], [18, 112, -4]].forEach(([r, y, dx]) => mesh(rock(r), mat('#2f6b2c', {flatShading: true}), dx, y, -dx, g)); return g}
 function house(x_, z, p, k = 1) {const g = group(x_, z, p); g.scale.setScalar(k); mesh(box(90, 60, 70), mat('#caa97c'), 0, 30, 0, g); const roof = mesh(cyl(0, 72, 42, 4), mat('#8c3527'), 0, 81, 0, g); roof.rotation.y = Math.PI / 4; mesh(box(18, 32, 2), mat('#4a2c14'), 0, 16, 36, g); for (const dx of [-28, 28]) mesh(box(16, 16, 2), mat('#9fd4ff', {roughness: .15, metalness: .4}), dx, 34, 36, g); return g}
 function ore(n, p) {const g = group(n.x, n.y, p); mesh(rock(18), mat('#6d7078', {flatShading: true}), 0, 12, 0, g); const col = {stone: '#9a9da5', iron: '#d7dee8', gold: '#ffc928', dia: '#63e6ff', ruby: '#ff3b63', em: '#25d366', myth: '#5f8dff', obs: '#2a1440', ame: '#b266ff', sun: '#ff8a1a'}[n.k]; for (const [a, b, c_] of [[-9, 24, 6], [10, 19, 9], [2, 28, -6]]) mesh(rock(5), mat(col, {metalness: .6, roughness: .25}), a, b, c_, g); return g}
-function person(col, p) {const g = new T.Group(); p.add(g); mesh(cyl(8, 11, 26), mat(col), 0, 24, 0, g); mesh(ball(8), mat('#e2b08a'), 0, 45, 0, g); for (const d of [-5, 5]) mesh(cyl(3, 3, 14), mat('#333a4a'), d, 7, 0, g); return g}
+function person(col, p) {const g = new T.Group(); p.add(g); mesh(box(18, 24, 11), mat(col), 0, 26, 0, g); mesh(ball(8.5), mat('#e2b08a'), 0, 47, 0, g); mesh(cyl(12, 12, 2, 16), mat('#7a5a2c'), 0, 53, 0, g); mesh(cyl(6, 7, 7, 16), mat('#7a5a2c'), 0, 57, 0, g);
+  for (const d of [-3, 3]) mesh(ball(1.2, 8), mat('#1a1a1a'), d, 48, 8, g);
+  g.limbs = [[-5, 14, '#33415c'], [5, 14, '#33415c'], [-12, 37, col], [12, 37, col]].map(([dx, y, colr]) => {const j = new T.Group(); j.position.set(dx, y, 0); g.add(j); mesh(box(6, y > 20 ? 22 : 14, 7), mat(colr), 0, y > 20 ? -10 : -7, 0, j); return j}); return g}
+function walk(g, x_, z) {const moved = Math.hypot(x_ - (g.lx ?? x_), z - (g.lz ?? z)); g.lx = x_; g.lz = z; g.step = moved > .05 ? (g.step || 0) + moved * .16 : 0; const a = Math.sin(g.step) * .7; [a, -a, -a, a].forEach((v, i) => {if (g.limbs) g.limbs[i].rotation.x = v})}
 function slimeMesh(e) {const g = new T.Group(), r = e.big ? 42 : 15, m = new T.MeshStandardMaterial({color: new T.Color(`hsl(${Math.round(e.hue || 110)},75%,45%)`), roughness: .12, metalness: .1, transparent: true, opacity: e.kind === 'ghost' ? .25 : .86}); const b = mesh(ball(r), m, 0, r * .72, 0, g); b.scale.y = .75; for (const d of [-1, 1]) {mesh(ball(r * .2, 10), mat('#ffffff'), r * .82, r * .9, d * r * .35, g); mesh(ball(r * .1, 8), mat('#111111'), r, r * .9, d * r * .35, g)} actors.add(g); return g}
 function grass() {const k = document.createElement('canvas'); k.width = k.height = 256; const q = k.getContext('2d'); q.fillStyle = '#4c7a34'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 5000; i++) {q.fillStyle = `hsl(${80 + Math.random() * 40},45%,${22 + Math.random() * 25}%)`; q.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 4)} const t = new T.CanvasTexture(k); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(40, 40); return t}
 function init() {
@@ -3435,27 +3423,36 @@ function init() {
   const f = $('f3'); f.onpointerdown = () => {fireBtn = true; mine()}; f.onpointerup = f.onpointercancel = f.onpointerleave = () => {fireBtn = false};
 }
 const ahead = (a, b, dist) => {const dx = a - s.x, dy = b - s.y, d = Math.hypot(dx, dy); return d < dist && (dx * Math.cos(yaw) + dy * Math.sin(yaw)) / (d || 1) > .9};
-function mine() {const W = window.W3; if (!W) return; const n = W.nodes.find(n => n.back < Date.now() && ahead(n.x, n.y, 120)); if (n) {W.mine(n); cx0 = 1e9}}
+function mine() {return; const W = window.W3; const n = W.nodes.find(n => n.back < Date.now() && ahead(n.x, n.y, 120)); if (n) {W.mine(n); cx0 = 1e9}}
 function rebuild() {
   cx0 = s.x; cy0 = s.y; world.clear(); const W = window.W3 || {nodes: [], folk: [], homes: []}, near = (a, b) => Math.hypot(a - s.x, b - s.y) < 1200;
   let n_ = 0; for (const n of W.nodes) if (n.back < Date.now() && near(n.x, n.y) && n_++ < 120) n.k === 'wood' ? tree(n.x, n.y, world) : ore(n, world);
   let d_ = 0; for (const d of decor) {const a = d.x * SZ + LO, b = d.y * SZ + LO; if (!near(a, b) || d_ > 160) continue; d_++; if (d.b) house(a, b, world, .8); else if (d_ % 2) tree(a, b, world); else mesh(rock(7), mat('#77786f', {flatShading: true}), a, 4, b, world)}
-  for (let i = 0; i < 10; i++) house(800 + Math.cos(i * .628) * 270, 3200 + Math.sin(i * .628) * 270, world);
-  for (const [k, a, b] of bank.homes || []) if (near(a, b)) k === 'house' || k === 'hut' || k === 'castle' ? house(a, b, world, k === 'hut' ? .7 : k === 'castle' ? 1.8 : 1) : mesh(cyl(9, 11, 26), mat(k === 'lamp' ? '#ffcf5a' : k === 'farm' ? '#c9a83a' : '#8d9098'), a, 13, b, world);
+  let p_ = 0; for (const [a, b, r] of PROPS) if (near(a, b) && p_++ < 90) r < .55 ? tree(a, b, world) : mesh(rock(10 + r * 12), mat('#8f949b', {flatShading: true}), a, 8, b, world);
+  for (const [a, b, c_, d, col] of P2) for (const [px, py] of [[a, b], [c_, d]]) if (near(px, py)) mesh(new T.TorusGeometry(26, 5, 10, 28), mat(col, {emissive: col, emissiveIntensity: .6}), px, 32, py, world);
+  for (const [tx_, ty_] of W.towns || []) if (near(tx_, ty_)) for (let i = 0; i < 10; i++) house(tx_ + Math.cos(i * .628) * 270, ty_ + Math.sin(i * .628) * 270, world);
+  for (const [k, a, b] of W.homes ? W.homes() : []) if (near(a, b)) k === 'block' || k === 'sblock' ? mesh(box(36, 58, 36), mat(k === 'block' ? '#b8864b' : '#8d9098'), a, 29, b, world) : k === 'door' ? mesh(box(36, 58, 8), mat('#6b3f1c'), a, 29, b, world) : k === 'bench' ? (mesh(box(36, 6, 36), mat('#b8864b'), a, 24, b, world), mesh(box(28, 22, 28), mat('#5b3a1e'), a, 11, b, world)) : k === 'house' || k === 'hut' || k === 'castle' ? house(a, b, world, k === 'hut' ? .7 : k === 'castle' ? 1.8 : 1) : mesh(cyl(9, 11, 26), mat(k === 'lamp' ? '#ffcf5a' : k === 'farm' ? '#c9a83a' : '#8d9098'), a, 13, b, world);
   for (const [k, a, b] of bank.bl || []) mesh(k === 'wall' ? box(36, 44, 36) : cyl(13, 17, 22), mat({wall: '#8d9098', gun: '#39452f', heal: '#2faf5a', ice: '#7fd8ff', mine: '#33363d'}[k]), a, k === 'wall' ? 22 : 11, b, world);
   for (const dx of [-170, 170]) for (let i = -3; i <= 3; i++) mesh(box(26, 90, 60), mat('#9a948a'), 800 + dx, 45, 800 + i * 62, world);
 }
+let hero3 = null, first = false;
+const villager = (v, i) => {const g = pool(v, () => person(['#7a4fb0', '#3c6fb5', '#a5562f', '#2f8f6a'][i % 4], actors)); g.position.set(v.x, 0, v.y); g.rotation.y = Math.atan2(v.tx - v.x, v.ty - v.y); walk(g, v.x, v.y)};
 const pool = (key, make) => {let o = live.get(key); if (!o) {o = make(); actors.add(o); live.set(key, o)} o.seen = true; return o};
 function render() {
   const w = cv.parentNode.clientWidth || innerWidth, hh = cv.parentNode.clientHeight || innerHeight; if (cv.width !== Math.floor(w * ren.getPixelRatio())) {ren.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix()}
   if (Math.hypot(s.x - cx0, s.y - cy0) > 200 || Math.random() < .008) rebuild();
-  cam.position.set(s.x, 42, s.y); cam.lookAt(s.x + Math.cos(yaw) * Math.cos(pitch), 42 + Math.sin(pitch), s.y + Math.sin(yaw) * Math.cos(pitch));
+  const dx = Math.cos(yaw), dz = Math.sin(yaw); if (first) {cam.position.set(s.x, 42, s.y); cam.lookAt(s.x + dx, 42 + Math.sin(pitch), s.y + dz)}
+  else {cam.position.set(s.x - dx * 120, Math.max(30, 80 - pitch * 90), s.y - dz * 120); cam.lookAt(s.x + dx * 60, 32 + pitch * 60, s.y + dz * 60)}
+  gun.visible = first; if (!hero3 || hero3.skin !== bank.sk) {if (hero3) scene.remove(hero3); hero3 = person((SKINS[bank.sk] || SKINS[0])[0], scene); hero3.skin = bank.sk; mesh(box(4, 5, 22), mat('#23262e', {metalness: .8}), -10, 28, 10, hero3)}
+  hero3.visible = !first; hero3.position.set(s.x, 0, s.y); hero3.rotation.y = Math.atan2(dx, dz); walk(hero3, s.x, s.y);
   sun.position.set(s.x + 250, 500, s.y + 150); sun.target.position.set(s.x, 0, s.y); geo.ground.position.set(s.x, 0, s.y); const map = geo.ground.material.map; map.offset.set(s.x / 100, -s.y / 100);
   const night = $('xt') && /День/.test($('xt').textContent), sky = night ? '#070b1c' : '#b9d4ea'; scene.fog.color.set(sky); ren.setClearColor(sky); hemi.intensity = night ? .18 : .75; sun.intensity = night ? .15 : 1;
   for (const o of live.values()) o.seen = false;
   for (const e of s.sl) {if (Math.hypot(e.x - s.x, e.y - s.y) > 1200) continue; const g = pool(e, () => slimeMesh(e)); g.position.set(e.x, Math.abs(Math.sin((e.ph || 0))) * 7, e.y); g.rotation.y = -Math.atan2(s.y - e.y, s.x - e.x)}
   for (const b of s.b) if (b.vx || b.vy > 1) pool(b, () => new T.Mesh(ball(2.2, 8), new T.MeshBasicMaterial({color: '#ffe27a'}))).position.set(b.x, 34, b.y);
-  (window.W3 ? window.W3.folk : []).forEach((v, i) => pool(v, () => person(['#7a4fb0', '#3c6fb5', '#a5562f'][i % 3], actors)).position.set(v.x, 0, v.y));
+  (window.W3 ? window.W3.folk : []).forEach((v, i) => Math.hypot(v.x - s.x, v.y - s.y) < 1200 && villager(v, i));
+  const team = window.mates ? window.mates() : s.f ? [s.f] : [];
+  team.forEach((p, i) => {const g = pool('mate' + (p.id || i), () => {const q = person(SKINS[p.sk] ? SKINS[p.sk][0] : '#3c6fb5', actors), k = document.createElement('canvas'); k.width = 256; k.height = 64; const t = k.getContext('2d'); t.font = 'bold 40px sans-serif'; t.textAlign = 'center'; t.fillStyle = '#fff'; t.strokeStyle = '#000'; t.lineWidth = 6; const name = p.n || p.nick || 'Друг'; t.strokeText(name, 128, 45); t.fillText(name, 128, 45); const sp_ = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(k)})); sp_.position.y = 66; sp_.scale.set(48, 12, 1); q.add(sp_); return q}); g.position.set(p.x, 0, p.y)});
   for (const [k, o] of live) if (!o.seen) {actors.remove(o); live.delete(k)}
   flash.visible = fireBtn && Math.random() < .5; gun.position.z = -11 + (fireBtn ? Math.random() : 0);
   ren.render(scene, cam);
@@ -3473,7 +3470,32 @@ const ct = control; control = function (dt) {
 const dr = draw; draw = function () {if (on && (!run || net || fvf)) {if (!run && !paused) set(false)} if (!on) return dr(); try {render()} catch (e) {console.error(e); set(false); line('⚠️', '3D не запустилося, повертаю 2D')}};
 const b = document.createElement('button'); b.id = 'b3'; b.type = 'button'; b.textContent = '👁 3D від першої особи'; $('moB').before(b);
 b.onclick = () => {if (!window.THREE) {b.textContent = '3D потребує інтернету'; return} try {if (!ren) init()} catch (e) {b.textContent = 'Пристрій не підтримує 3D'; return} $('mo1').click(); setTimeout(() => {if (!run) $('start').click(); $('modes').hidden = true; $('menu').hidden = true; set(true); yaw = -1.57}, 100)};
-$('x3').onclick = () => set(false);
+let flat = false;
+$('x3').onclick = () => {flat = true; set(false)};
+const eye = document.createElement('button'); eye.type = 'button'; eye.textContent = '👁'; eye.style.cssText = 'position:absolute;right:16px;bottom:230px;width:56px;height:56px;border-radius:50%;pointer-events:auto;background:#1b2745;color:#fff;border:2px solid #fff8;font-size:22px'; eye.onclick = () => {eye.blur(); first = !first}; $('h3').append(eye);
+setInterval(() => {if (!run) {if (on && !paused) set(false); return} if (on || flat || !window.THREE) return; try {if (!ren) init(); set(true); yaw = s.ang || -1.57} catch (e) {flat = true; line('⚠️', 'Пристрій не підтримує 3D')}}, 300);
+const t3 = document.createElement('button'); t3.type = 'button'; t3.id = 't3'; t3.textContent = '👁 3D'; t3.style.cssText = 'padding:9px 12px;border-radius:12px;border:2px solid #fff6;background:#6b2fa8;color:#fff;font:bold 13px sans-serif'; $('lf').append(t3);
+t3.onclick = () => {t3.blur(); flat = on; if (on) return set(false); if (!window.THREE) return line('⚠️', '3D потребує інтернету'); try {if (!ren) init(); set(true); yaw = s.ang || -1.57} catch (e) {line('⚠️', 'Пристрій не підтримує 3D')}};
+setInterval(() => {t3.style.display = run ? 'block' : 'none'}, 300);
+})();
+</script>
+<style>#vgB{display:none!important}#lf #bd.open{width:min(300px,80vw);background:#101830f0;border:2px solid #fff3;border-radius:18px;padding:8px}#lf #bd.open button{display:inline-block;width:calc(50% - 6px);margin:3px;min-height:50px;vertical-align:top;text-align:center}#lf #bd.open button:first-child{width:calc(100% - 6px);min-height:0;background:#8a2432}
+#trB{position:fixed;right:12px;bottom:calc(170px + env(safe-area-inset-bottom,0px));z-index:11;display:none;padding:13px 18px;border-radius:16px;border:2px solid #fff8;background:#1f7a46;color:#fff;font:bold 15px sans-serif}
+#trP{position:fixed;inset:12% 12px auto;max-width:380px;margin:auto;z-index:56;background:#101830f8;color:#fff;border-radius:18px;padding:12px;text-align:center;font:bold 15px sans-serif}#trP button{display:block;width:100%;margin:6px 0;padding:12px;border-radius:12px;border:2px solid #fff4;background:#1b2745;color:#fff;font:bold 14px sans-serif}#trP button:disabled{opacity:.4}</style>
+<button id="trB" type="button">💬 Торгувати</button>
+<script>
+// villagers trade for killed slimes
+(() => {
+const free = () => (bank.tk || 0) - (bank.bs || 0) - (bank.ts || 0), host = () => !fvf && (!net || net.host);
+const T_ = [['💰 100 монет', 20, () => bank.d += 100], ['💎 20 гемів', 50, () => bank.gm = (bank.gm || 0) + 20], ['📦 Скринька', 100, () => bank.chest = (bank.chest || 0) + 1], ['❤️ Повне здоров’я', 30, () => s.hp = s.max, 1], ['⚔️ Урон +5', 60, () => s.dmg += 5, 1], ['🛡 Щит на 15 секунд', 40, () => s.shield = s.t + 15, 1]];
+const close = () => {const o = $('trP'); if (o) o.remove()};
+function open_() {
+  close(); const o = document.createElement('div'); o.id = 'trP'; document.body.append(o); const t = document.createElement('div'); t.textContent = '🧑‍🌾 Торгівля · вбитих слаймів: ' + free(); o.append(t);
+  for (const [name, cost, get, onlyHost] of T_) {if (onlyHost && !host()) continue; const b = document.createElement('button'); b.type = 'button'; b.textContent = name + ' за ' + cost + ' слаймів'; b.disabled = free() < cost; b.onclick = () => {if (free() < cost) return; bank.ts = (bank.ts || 0) + cost; get(); keep(); hud(); open_()}; o.append(b)}
+  const x_ = document.createElement('button'); x_.type = 'button'; x_.textContent = '✖ Закрити'; x_.onclick = close; o.append(x_);
+}
+$('trB').onclick = () => {$('trB').blur(); open_()};
+setInterval(() => {const near = run && window.W3 && W3.folk.some(v => Math.hypot(v.x - s.x, v.y - s.y) < 130); $('trB').style.display = near ? 'block' : 'none'; if (!near) close()}, 300);
 })();
 </script>
 </body>
