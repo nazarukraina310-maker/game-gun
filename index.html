@@ -2876,6 +2876,146 @@ menuTexts();
 // restore the equipped skin and weapon once every item is registered
 (() => {const e = window.savedEq; if (e) {if (SKINS[e.sk] && bank.own.includes(e.sk)) bank.sk = e.sk; if (WEAPONS[e.w] && (bank.ow || []).includes(e.w)) bank.w = e.w; keep()} menuTexts(); hud()})();
 </script>
+<style>
+#shB{display:block;width:100%;margin:12px 0;padding:12px;border-radius:14px;border:0;background:#157a3d;color:#fff;font:bold 15px sans-serif}
+#shO{position:fixed;inset:0;z-index:60;overflow:auto;background:#0b1020f5;color:#fff;font:14px sans-serif;text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 20px}
+#shO img{max-width:min(100%,340px);border-radius:16px}
+#shO button{display:block;width:100%;max-width:340px;margin:8px auto;padding:12px;border-radius:12px;border:1px solid #fff5;background:#1b2745;color:#fff;font:bold 14px sans-serif}
+#shO p{overflow-wrap:anywhere;user-select:all}
+</style>
+<script>
+(() => {
+const web = /^https?:$/.test(location.protocol) && !/claude/i.test(location.hostname);
+const linkFor = n => (web ? location.origin + location.pathname : 'slime') + '#add=' + encodeURIComponent(n);
+const parse = v => {const m = /#add=([^\s&]+)/.exec(v || ''); if (!m) return ''; try {return decodeURIComponent(m[1]).trim().slice(0, 12)} catch (e) {return ''}};
+let pending = parse(location.hash);
+try {if (pending) sessionStorage.setItem('slimeAdd', pending); else pending = sessionStorage.getItem('slimeAdd') || ''} catch (e) { }
+addEventListener('hashchange', () => {pending = parse(location.hash) || pending});
+function openChat(name) {
+  if (name.length < 2 || key(name) === me) return;
+  contact(name); saveBook(); $('menu').hidden = true; $('skins').hidden = true; $('quests').hidden = true; $('im').hidden = false; tab = 'fr'; open = key(name); note = ''; dial(open); render(true);
+}
+setInterval(() => {if (!pending || !me || !$('auth').hidden || run) return; const n = pending; pending = ''; try {sessionStorage.removeItem('slimeAdd')} catch (e) { } if (location.hash) history.replaceState(null, '', location.pathname); openChat(n)}, 700);
+async function share() {
+  const name = accs[me].n, link = linkFor(name), cv = document.createElement('canvas'), c = cv.getContext('2d');
+  cv.width = 600; cv.height = 760;
+  const g = c.createLinearGradient(0, 0, 0, 760); g.addColorStop(0, '#1f6f6a'); g.addColorStop(1, '#0b1020'); c.fillStyle = g; c.fillRect(0, 0, 600, 760);
+  const av = load('slimeAv:' + me, ''), img = new Image();
+  if (av.startsWith('data:image/')) {img.src = av; await img.decode().catch(() => { })}
+  c.save(); c.beginPath(); c.arc(300, 240, 160, 0, 7); c.fillStyle = '#c9b3ff'; c.fill(); c.clip();
+  if (img.naturalWidth) c.drawImage(img, 140, 80, 320, 320); c.restore();
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (!img.naturalWidth) {c.fillStyle = '#241a4a'; c.font = 'bold 170px sans-serif'; c.fillText(name[0].toUpperCase(), 300, 248)}
+  c.fillStyle = '#fff'; c.font = 'bold 60px sans-serif'; c.fillText(name, 300, 480, 560);
+  c.font = '28px sans-serif'; c.fillText('Стрілець по слаймах · напиши мені!', 300, 550, 560);
+  c.fillStyle = '#ffd23c'; c.font = 'bold 26px monospace';
+  for (let i = 0, y = 630; i < link.length; i += 36, y += 34) c.fillText(link.slice(i, i + 36), 300, y);
+  const url = cv.toDataURL('image/png'), o = document.createElement('div'); o.id = 'shO';
+  const pic = new Image(); pic.src = url; const p = document.createElement('p'); p.textContent = link; o.append(pic, p);
+  const btn = (text, fn) => {const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => fn(b); o.append(b)};
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'slime-contact.png', {type: 'image/png'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) btn('📤 Поділитися', () => navigator.share({files: [file], text: link}).catch(() => { }));
+  btn('💾 Зберегти фото', () => {const a = document.createElement('a'); a.href = url; a.download = 'slime-contact.png'; a.click()});
+  btn('📋 Скопіювати текст', b => navigator.clipboard.writeText(link).then(() => b.textContent = '✅ Скопійовано').catch(() => b.textContent = 'Виділіть текст під фото й скопіюйте'));
+  btn('✖ Закрити', () => o.remove());
+  document.body.append(o);
+}
+const baseRender = render;
+render = function (force) {
+  baseRender(force); if ($('im').hidden || !me || tab !== 'new' || open) return;
+  const v = $('view'), q = v.querySelector('input'); if (v.querySelector('#shB')) return;
+  if (q) q.addEventListener('input', () => {const n = parse(q.value); if (n) openChat(n)});
+  const b = document.createElement('button'); b.id = 'shB'; b.type = 'button'; b.textContent = '🔗 Поділитися контактом'; b.onclick = share; v.append(b);
+};
+})();
+</script>
+<style>
+#fxB,#fxhub button,#sup button{font:bold 14px sans-serif;padding:11px;border-radius:12px;border:2px solid #fff4;background:#1b2745;color:#fff;margin:4px}
+#fxhub{position:fixed;inset:0;z-index:55;overflow:auto;background:#0b1020f8;color:#fff;font:14px sans-serif;text-align:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 20px}
+#sup{position:fixed;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top,0px));z-index:8;display:none;white-space:nowrap}
+</style>
+<div id="sup"></div>
+<script>
+(() => {
+const MAPS = [['🌲 Ліс', '#6fbf6f', 110], ['❄️ Лід', '#bfe8ff', 195], ['🌋 Лава', '#ff7a4a', 12], ['🌌 Космос', '#3a2a6a', 275]];
+let map = +load('slimeMap', 0) || 0, nums = [], combo = 0, last_ = 0, pop = '', popT = 0, shake = 0, freeze = 0, shots = [], nextB = 7, cur = null;
+const add = (x_, y, t, c) => {if (nums.length < 40) nums.push({x: x_, y, t, c, life: .8})};
+const tx = textures; textures = function () {tx(); x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = MAPS[map][1]; x.fillRect(LO, LO, SZ, SZ); x.restore()};
+const sp = spawn; spawn = function () {const n = s.sl.length; sp(); for (const e of s.sl.slice(n)) {if (e.big) continue; e.hue = MAPS[map][2]; const r = Math.random();
+  if (r < .08) {e.kind = 'boom'; e.hue = 30} else if (r < .14) e.kind = 'ghost'; else if (r < .19) {e.kind = 'heal'; e.hue = 330} else if (r < .22) {e.kind = 'gold'; e.hue = 48}}};
+const sl = slime; slime = function (...a) {const g = a[0] && a[0].kind === 'ghost'; if (g) {x.save(); x.globalAlpha = .18} sl(...a); if (g) x.restore()};
+const up = update; update = function (dt) {
+  const st = s, before = st.sl.map(e => [e, e.hp, e.x, e.y]); up(dt); if (s !== st) return;
+  for (const [e, hp, ex, ey] of before) {
+    if (freeze > 0) {e.x = ex; e.y = ey; e.hit = .5}
+    const d = hp - e.hp; if (d > 0) {add(e.x, e.y - 20, Math.round(d), d > 30 ? '#ffd23c' : '#fff'); if (d > 30) shake = .15}
+    if (e.hp <= 0 && hp > 0) {
+      combo = s.t - last_ < 3 ? combo + 1 : 1; last_ = s.t;
+      if (combo % 10 === 0) {const c = combo / 5; bank.d += c; keep(); pop = 'x' + combo + '!  +$' + c; popT = 1.5}
+      if (e.kind === 'gold') {bank.d += 25; keep(); add(e.x, e.y, '+$25', '#ffd23c')}
+      if (e.kind === 'boom') {shake = .3; burst(e.x, e.y, 30, 30); for (const p of [s, s.f]) if (p && Math.hypot(p.x - e.x, p.y - e.y) < 90 && !(p.shield > s.t)) p.hp -= 15}
+    } else if (e.kind === 'heal' && e.hp > 0) for (const o of s.sl) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) < 120) o.hp = Math.min(o.max || o.hp, o.hp + 4 * dt);
+  }
+  freeze -= dt;
+  // extra bosses every 7 levels
+  if (s.lvl >= nextB && !(cur && cur.hp > 0)) {const k = (nextB / 7 - 1) % 3; nextB = s.lvl + 7; const hp = 800 + s.lvl * 90;
+    cur = {x: clampX(s.x), y: clampY(s.y - 320), hp, max: hp, dmg: 20, hit: 0, ph: 0, hue: [10, 200, 300][k], big: 2, mk: k, cd: 2}; s.sl.push(cur); pop = ['🔥 Вогняний бос', '❄️ Крижаний бос', '👑 Королева слаймів'][k]; popT = 2}
+  if (cur && cur.hp > 0 && freeze <= 0 && (cur.cd -= dt) <= 0 && s.sl.includes(cur)) {const a = Math.atan2(s.y - cur.y, s.x - cur.x);
+    if (cur.mk === 0) {for (let i = 0; i < 12; i++) shots.push([cur.x, cur.y, Math.cos(i * .524) * 190, Math.sin(i * .524) * 190, 3, '#ff6a1a']); cur.cd = 2.5}
+    else if (cur.mk === 1) {for (let i = -1; i < 2; i++) shots.push([cur.x, cur.y, Math.cos(a + i * .2) * 330, Math.sin(a + i * .2) * 330, 3, '#8fe8ff']); cur.cd = 1.4}
+    else {for (let i = 0; i < 3; i++) spawn(); cur.cd = 5}}
+  shots = shots.filter(p => {p[0] += p[2] * dt; p[1] += p[3] * dt; p[4] -= dt; if (Math.hypot(p[0] - s.x, p[1] - s.y) < 20) {if (!(s.shield > s.t)) {s.hp -= 8; shake = .2} return false} return p[4] > 0});
+};
+const dr = draw; draw = function () {
+  dr(); const dt = 1 / 60;
+  c.style.transform = shake > 0 ? `translate(${Math.random() * 8 - 4}px,${Math.random() * 8 - 4}px)` : ''; shake -= dt;
+  x.save(); x.translate(-CX, -CY); x.textAlign = 'center';
+  const glow = (a, b, r, col) => {x.globalAlpha = .35; circle(a, b, r, col); x.globalAlpha = 1};
+  const w = WEAPONS[bank.w], k = SKINS[bank.sk];
+  if (w.p >= 1000) for (const b of s.b) if (!b.own) {glow(b.x, b.y, 9, w.c); circle(b.x, b.y, 3, w.c)}
+  if (k[3] >= 1000) {glow(s.x, s.y, 30 + Math.sin(s.t * 5) * 4, k[0]); (s.tr || (s.tr = [])).push([s.x, s.y + 12]); if (s.tr.length > 18) s.tr.shift(); s.tr.forEach((p, i) => {x.globalAlpha = i / 40; circle(p[0], p[1], i / 3, k[1])}); x.globalAlpha = 1}
+  for (const p of shots) {glow(p[0], p[1], 14, p[5]); circle(p[0], p[1], 7, p[5])}
+  x.font = 'bold 18px sans-serif'; x.lineWidth = 3; x.strokeStyle = '#000';
+  nums = nums.filter(n => {n.y -= 40 * dt; x.strokeText(n.t, n.x, n.y); x.fillStyle = n.c; x.fillText(n.t, n.x, n.y); return (n.life -= dt) > 0});
+  if (map === 3) for (let i = 0; i < 90; i++) {x.globalAlpha = .6; circle(LO + (i * 379) % SZ, LO + (i * 631) % SZ, 1.5, '#fff')} x.globalAlpha = 1;
+  if (popT > 0) {popT -= dt; x.font = 'bold 34px sans-serif'; x.strokeText(pop, s.x, s.y - 90); x.fillStyle = '#ffd23c'; x.fillText(pop, s.x, s.y - 90)}
+  if (cur && cur.hp > 0 && s.sl.includes(cur)) {const wd = 260; x.fillStyle = '#000a'; x.fillRect(s.x - wd / 2, s.y - 150, wd, 14); x.fillStyle = '#ff3b55'; x.fillRect(s.x - wd / 2, s.y - 150, wd * cur.hp / cur.max, 14)}
+  x.restore();
+};
+const rs = reset; reset = function (...a) {rs(...a); nums = []; shots = []; combo = 0; last_ = freeze = 0; nextB = 7; cur = null; if (s.tr) s.tr = []};
+// super attack
+const sup = $('sup');
+const btn = (box, t, fn) => {const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => {b.blur(); fn()}; box.append(b); return b};
+btn(sup, '☄️ Метеорити', () => {if ((s.sp || 0) < 30) return; s.sp = 0; shake = .5; for (const e of s.sl) {s.b.push({x: e.x, y: e.y, vx: 0, vy: .01, dmg: 400, own: 0}); burst(e.x, e.y, 20, 20)}});
+btn(sup, '❄️ Заморозка', () => {if ((s.sp || 0) < 30) return; s.sp = 0; freeze = 6});
+setInterval(() => {sup.style.display = run && s.sp >= 30 && (!net || net.host) ? 'block' : 'none'}, 300);
+// level, daily login, achievements, leaderboard
+const level = () => 1 + Math.floor(Math.sqrt((bank.tk || 0) / 20));
+setInterval(() => {
+  const L = level(); if (!bank.pl) bank.pl = L;
+  while (bank.pl < L) {bank.pl++; bank.d += bank.pl * 50; if (bank.pl % 5 === 0) bank.chest = (bank.chest || 0) + 1; line('⭐', 'Рівень ' + bank.pl + '! +$' + bank.pl * 50); keep()}
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  if (me && !$('menu').hidden && bank.login !== day) {bank.streak = bank.login === day - 1 ? (bank.streak || 0) % 7 + 1 : 1; bank.login = day; const pay = [50, 100, 150, 250, 400, 600, 1000][bank.streak - 1]; bank.d += pay; if (bank.streak === 7) bank.chest = (bank.chest || 0) + 1; keep(); hud(); menuTexts();
+    $('fxB').textContent = '🎁 День ' + bank.streak + '/7: +$' + pay + (bank.streak === 7 ? ' і скринька' : '') + ' · 🏆 Прогрес і карти'}
+}, 1000);
+const stats = () => load('slimeStats:' + me, {});
+const sf = sendProf; sendProf = function (cn) {sf(cn); if (me && cn && cn.open) cn.send({stat: [accs[me].n, bank.tk || 0, level()]})};
+const od = onData; onData = function (d, cn) {if (!d || !d.stat) return od(d, cn); const n = String(d.stat[0]).slice(0, 12); if (!me || !cn || cn.peer !== uid(n)) return; const a = stats(); a[key(n)] = [n, +d.stat[1] || 0, +d.stat[2] || 1]; store('slimeStats:' + me, a)};
+function hub() {
+  let o = $('fxhub'); if (o) o.remove(); o = document.createElement('div'); o.id = 'fxhub'; document.body.append(o);
+  const p = (t, tag = 'p') => {const e = document.createElement(tag); e.textContent = t; o.append(e)};
+  btn(o, '← Назад', () => o.remove());
+  p('⭐ Рівень ' + level() + ' · убито ' + (bank.tk || 0), 'h2');
+  p('Карта', 'h3'); MAPS.forEach((m, i) => btn(o, (i === map ? '✅ ' : '') + m[0], () => {map = i; store('slimeMap', i); hub()}));
+  p('Досягнення', 'h3');
+  for (const [name, have, goal] of [['Мисливець', bank.tk, 100], ['Винищувач', bank.tk, 1000], ['Легенда', bank.tk, 10000], ['Багатій', bank.d, 5000], ['Модник', bank.own.length, 10], ['Зброяр', (bank.ow || []).length, 10], ['Вірний гравець', bank.streak, 7]]) p(((have || 0) >= goal ? '🏅 ' : '🔒 ') + name + ': ' + Math.min(have || 0, goal) + '/' + goal);
+  p('Найкращі серед контактів', 'h3');
+  const a = stats(), rows = Object.keys(book).filter(k => a[k]).map(k => a[k]); rows.push([me ? accs[me].n + ' (ви)' : 'Ви', bank.tk || 0, level()]);
+  rows.sort((u, v) => v[1] - u[1]).forEach((r, i) => p((['🥇', '🥈', '🥉'][i] || i + 1 + '.') + ' ' + r[0] + ': ' + r[1] + ' · рівень ' + r[2]));
+}
+const hb = btn($('menu'), '🏆 Прогрес і карти', hub); hb.id = 'fxB';
+})();
+</script>
 </body>
 
 </html>
