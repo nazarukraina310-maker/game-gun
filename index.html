@@ -1386,7 +1386,7 @@
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
         const CORN = [[-1900, -1300], [3600, -500], [-800, 3700], [2900, 2900]];
-        const LO = -6200, HI = 7800, SZ = 14000, DIR = 'slimeshooter-directory-v2'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
+        const LO = -21336, HI = 22936, SZ = 44272, DIR = 'slimeshooter-directory-v2'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
         function size() {const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; VW = r.width; VH = r.height; W = H = 1600; x.setTransform(d, 0, 0, d, 0, 0)}
         function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= SZ ? LO + (SZ - view) / 2 : Math.max(LO, Math.min(HI - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
         const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], COL = ['#ff5a3c', '#4dff88'];
@@ -1840,8 +1840,8 @@
         function circle(a, b, r, col) {x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
         function oval(a, b, rx, ry, col) {x.fillStyle = col; x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fill()}
         function burst(a, b, hue, n) {while (n--) {const g = Math.random() * 7, v = 40 + Math.random() * 160; s.fx.push({x: a, y: b, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 1.5 + Math.random() * 3, hue, life: .3 + Math.random() * .4})} }
-        const decor = Array.from({length: 30000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
-        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 14000 - 6200, b = d.y * 14000 - 6200; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
+        const decor = Array.from({length: 70000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
+        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 44272 - 21336, b = d.y * 44272 - 21336; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
         function building(a, b, t) {
             oval(a + 8, b + 14, 52, 18, '#0004'); if (t === 1) {x.fillStyle = '#b9bcb2'; x.fillRect(a - 22, b - 70, 44, 84); x.fillStyle = '#8f9389'; for (let i = -22; i < 22; i += 16)x.fillRect(a + i, b - 80, 10, 12); x.fillStyle = '#3a2a1a'; x.fillRect(a - 8, b - 6, 16, 20)}
             else if (t === 2) {x.fillStyle = '#d9a86c'; x.fillRect(a - 34, b - 28, 68, 42); x.fillStyle = '#b4483a'; x.beginPath(); x.moveTo(a - 44, b - 28); x.lineTo(a, b - 62); x.lineTo(a + 44, b - 28); x.fill(); x.fillStyle = '#5a3a20'; x.fillRect(a - 9, b - 12, 18, 26)}
@@ -2611,25 +2611,27 @@ const baseMenu = menuTexts;
 menuTexts = function () {baseMenu(); const box = $('petL'), btns = [...box.querySelectorAll('button')], n = {uk: 0, en: 1, hr: 2}[lang]; box.textContent = '';
   RAR.forEach((r, t) => {const ids = PETS.map((p, i) => i).filter(i => PETS[i][6] === t).sort((a, b) => PETS[a][5] - PETS[b][5]); if (!ids.length) return; const h = document.createElement('h3'); h.textContent = r[n]; h.style.color = r[3]; box.append(h, ...ids.map(i => btns[i]))})};
 menuTexts();
-// voice chat: separate direct connection, works without any account
-const btn = $('vc'); let on = false, peer = null, mic = null, call = null, au = new Audio(), timer = 0;
-const show = s_ => {btn.textContent = s_; btn.style.background = on ? '#157a3d' : '#1b2338'};
-function drop() {if (call) {const c = call; call = null; c.close()} au.srcObject = null}
-function stop(msg) {on = false; clearInterval(timer); drop(); if (peer) peer.destroy(); peer = null; if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; show(msg || '🔇 Голос вимкнено')}
-function use(c) {drop(); call = c; c.on('stream', r => {au.srcObject = r; au.play().catch(() => { }); show('🎤 Голос увімкнено')}); c.on('close', () => {if (call === c) {call = null; if (on) show('🎤 Чекаю на друга…')}})}
+// voice chat for two or four players: everyone calls everyone directly
+const btn = $('vc'); let on = false, peer = null, mic = null, timer = 0; const calls = {};
+const show = t => {btn.textContent = t; btn.style.background = on ? '#157a3d' : '#1b2338'};
+const room = () => {const g = window.g4 && window.g4(); if (g) return g; if (net && net.on && run) return {code: 'duo-' + net.code, me: net.host ? 'host' : 'guest', others: [net.host ? 'guest' : 'host']}; return null};
+function drop(id) {const c = calls[id]; if (!c) return; delete calls[id]; if (c.au) c.au.srcObject = null; c.call.close()}
+function stop(msg) {on = false; clearInterval(timer); Object.keys(calls).forEach(drop); if (peer) peer.destroy(); peer = null; if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; show(msg || '🔇 Голос вимкнено')}
+function use(id, call) {drop(id); const c = calls[id] = {call, au: new Audio()}; call.on('stream', r => {c.au.srcObject = r; c.au.play().catch(() => { })}); call.on('close', () => {if (calls[id] === c) delete calls[id]})}
 async function start() {
-  if (!window.Peer || !navigator.mediaDevices) return show('🔇 Голос тут недоступний');
+  const r = room(); if (!r) return; if (!window.Peer || !navigator.mediaDevices) return show('🔇 Голос тут недоступний');
   on = true; show('🎤 Дозвольте мікрофон…');
   try {const m = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); if (!on) return m.getTracks().forEach(t => t.stop()); mic = m} catch (e) {return stop('🔇 Немає доступу до мікрофона')}
-  const id = 'slimevoice-v1-' + net.code, host = net.host, p = peer = host ? new Peer(id) : new Peer(); show('🎤 Чекаю на друга…');
-  p.on('call', c => {c.answer(mic); use(c)});
-  p.on('error', e => {if (e.type === 'peer-unavailable') {drop(); return} stop('🔇 Помилка зв’язку, натисніть ще раз')});
-  timer = setInterval(() => {const st = call && call.peerConnection && call.peerConnection.iceConnectionState; if (st === 'failed' || st === 'closed' || st === 'disconnected') {drop(); show('🎤 Чекаю на друга…')}
-    if (!host && !call && p.open) use(p.call(id, mic))}, 3000);
+  const name = i => 'slimevoice-v2-' + r.code + '-' + i, p = peer = new Peer(name(r.me));
+  p.on('call', call => {call.answer(mic); use(call.peer, call)});
+  p.on('error', e => {if (e.type !== 'peer-unavailable') stop('🔇 Помилка зв’язку, натисніть ще раз')});
+  timer = setInterval(() => {const now = room(); if (!now) return stop(); show('🎤 Голос увімкнено · чуєте: ' + Object.keys(calls).length);
+    for (const id in calls) {const pc = calls[id].call.peerConnection; if (pc && /failed|closed|disconnected/.test(pc.iceConnectionState)) drop(id)}
+    for (const i of now.others) {const id = name(i); if (p.open && !calls[id] && r.me > i) use(id, p.call(id, mic))}}, 3000);
 }
 btn.onclick = () => {btn.blur(); on ? stop() : start()};
 show('🔇 Голос вимкнено');
-setInterval(() => {const play = !!(net && net.on && run); btn.style.display = play ? 'block' : 'none'; if (!play && on) stop()}, 500);
+setInterval(() => {const play = !!room(); btn.style.display = play ? 'block' : 'none'; if (!play && on) stop()}, 500);
 })();
 </script>
 <style>
@@ -3089,6 +3091,7 @@ document.addEventListener('click', e => {
   e.stopPropagation(); e.preventDefault(); G.cmd = [++G.cid, label(b)];
 }, true);
 const SKIP = ['splat', 'fx', 'tr', 'f'];
+window.g4 = () => G && {code: '4-' + G.code, me: G.host ? 'host' : G.peer.id, others: G.host ? Object.keys(G.pl) : (G.others || []).map(p => p.id)};
 const up4 = update; update = function (dt) {
   if (!G || !G.host) return up4(dt);
   const st = s, before = s.sl.map(e => [e, e.x, e.y]); up4(dt); if (s !== st || !G) return;
@@ -3269,6 +3272,71 @@ $('moB').before($('m4B'));
 $('shopTop').append($('mQuest'), $('fxB'));
 $('mQuest').onclick = () => {menuTexts(); $('skins').hidden = true; $('quests').hidden = false};
 $('qB').onclick = () => {$('quests').hidden = true; menuTexts(); $('skins').hidden = false};
+})();
+</script>
+<style>
+#lf{position:fixed;left:8px;top:calc(140px + env(safe-area-inset-top,0px));z-index:9;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-height:calc(100% - 220px);overflow:auto}
+#lf #vc,#lf #bd{position:static;max-height:none}
+#vgB,#vgP button{font:bold 13px sans-serif;padding:9px 12px;border-radius:12px;border:2px solid #fff6;background:#275a34;color:#fff}
+#vgP{position:fixed;inset:10% 8px;max-width:440px;margin:auto;z-index:53;overflow:auto;background:#101830f5;color:#fff;border-radius:16px;padding:12px;text-align:center;font:14px sans-serif}
+#vgP button{display:block;width:100%;margin:5px 0}#vgP button:disabled{opacity:.45}
+</style>
+<div id="lf"></div>
+<script>
+(() => {
+const R = {wood: ['🪵', 'Дерево', '#8a5a2b'], stone: ['🪨', 'Камінь', '#8d9098'], iron: ['⚙️', 'Залізо', '#c9d2dc'], gold: ['🟡', 'Золото', '#ffc928'], dia: ['💎', 'Діаманти', '#63e6ff'], ruby: ['🔴', 'Рубіни', '#ff3b63'], em: ['🟢', 'Смарагди', '#25d366']};
+const HOME = {hut: ['🛖 Хатина', {wood: 15}], house: ['🏠 Будинок', {wood: 30, stone: 20}], castle: ['🏰 Замок', {stone: 100, iron: 30, gold: 10}], farm: ['🌾 Ферма (лікує)', {wood: 20, stone: 5}], mine: ['⛏ Шахта (дає камінь і залізо)', {wood: 40, stone: 30}], fence: ['🪵 Паркан', {wood: 4}], lamp: ['🏮 Ліхтар', {iron: 2, wood: 2}], well: ['⛲ Колодязь', {stone: 25}], statue: ['🗿 Статуя з самоцвітів', {dia: 5, ruby: 5, gold: 10}]};
+const VX = 800, VY = 3200;
+const res = () => bank.res || (bank.res = {}), homes = () => bank.homes || (bank.homes = []), have = k => res()[k] || 0, give = (k, n) => {res()[k] = have(k) + n; keep()};
+// resources at the same places for every player
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const nodes = [];
+for (let i = 0; i < 2600; i++) {const q = rnd(), k = q < .34 ? 'wood' : q < .6 ? 'stone' : q < .74 ? 'iron' : q < .84 ? 'gold' : q < .9 ? 'em' : q < .95 ? 'ruby' : 'dia', near = i < 160, a = rnd() * 7, d = near ? 380 + rnd() * 1100 : 0;
+  nodes.push({k, x: near ? VX + Math.cos(a) * d : LO + 200 + rnd() * (SZ - 400), y: near ? VY + Math.sin(a) * d : LO + 200 + rnd() * (SZ - 400), hp: 6, back: 0})}
+const folk = Array.from({length: 14}, (_, i) => ({x: VX + rnd() * 500 - 250, y: VY + rnd() * 360 - 180, tx: VX, ty: VY, f: ['👨‍🌾', '👩‍🌾', '🧙', '👷', '👩‍🍳', '🧑‍🔧', '👵'][i % 7]}));
+const seen = (a, b) => a > CX - 120 && a < CX + VW + 120 && b > CY - 120 && b < CY + VH + 140;
+let last = Date.now();
+const tx = textures; textures = function () {
+  tx(); const dt = Math.min(.05, (Date.now() - last) / 1000); last = Date.now(); x.save(); x.textAlign = 'center';
+  circle(VX, VY, 320, '#d9c08a88'); x.fillStyle = '#fff'; x.font = 'bold 26px sans-serif'; x.fillText('🏘 Село', VX, VY - 330);
+  for (let i = 0; i < 10; i++) {const a = i * .628, p = VX + Math.cos(a) * 270, q = VY + Math.sin(a) * 270; if (seen(p, q)) building(p, q, 1 + i % 2)}
+  for (const n of nodes) {if (n.back > Date.now() || !seen(n.x, n.y)) continue;
+    if (n.k === 'wood') {x.fillStyle = '#6b431d'; x.fillRect(n.x - 5, n.y - 8, 10, 24); circle(n.x, n.y - 20, 20, '#2f8f3a')} else {circle(n.x, n.y, 18, '#6d7078'); circle(n.x - 5, n.y - 5, 6, R[n.k][2]); circle(n.x + 7, n.y + 4, 5, R[n.k][2])}}
+  for (const [k, p, q] of homes()) {if (!seen(p, q)) continue; x.font = (k === 'castle' ? 74 : k === 'house' ? 52 : k === 'fence' ? 24 : 38) + 'px sans-serif'; x.fillStyle = '#fff'; x.fillText(HOME[k][0].split(' ')[0], p, q + 14)}
+  for (const v of folk) {const d = Math.hypot(v.tx - v.x, v.ty - v.y); if (d < 5) {v.tx = VX + Math.random() * 500 - 250; v.ty = VY + Math.random() * 360 - 180} else {v.x += (v.tx - v.x) / d * 45 * dt; v.y += (v.ty - v.y) / d * 45 * dt}
+    if (seen(v.x, v.y)) {x.font = '28px sans-serif'; x.fillStyle = '#000'; x.fillText(v.f, v.x, v.y)}}
+  x.restore();
+};
+// mining, farms and mines
+let tick = 0;
+setInterval(() => {
+  if (!run || paused || !s || s.hp <= 0) return; tick++;
+  const n = nodes.find(n => n.back < Date.now() && Math.hypot(n.x - s.x, n.y - s.y) < 55);
+  if (n) {give(n.k, 1); sfx(220, 120, .08, 'square', .1); line(R[n.k][0], '+1 ' + R[n.k][1]); if (--n.hp <= 0) {n.hp = 6; n.back = Date.now() + 60000}}
+  for (const [k, p, q] of homes()) if (k === 'farm' && Math.hypot(p - s.x, q - s.y) < 80) s.hp = Math.min(s.max, s.hp + 4);
+  if (tick % 25 === 0) {const m = homes().filter(h => h[0] === 'mine').length; if (m) {give('stone', m); give('iron', Math.ceil(m / 2))}}
+}, 600);
+// panel: bag, building, trading
+const open_ = $('lf'), vgB = document.createElement('button'); vgB.id = 'vgB'; vgB.type = 'button'; vgB.textContent = '🎒 Село'; open_.append($('vc'), $('bd'), vgB);
+const can = cost => Object.entries(cost).every(([k, n]) => have(k) >= n), pay = cost => {for (const k in cost) give(k, -cost[k])}, txt = cost => Object.entries(cost).map(([k, n]) => R[k][0] + n).join(' ');
+const TRADE = [['10 дерева → 🟢1', {wood: 10}, () => give('em', 1)], ['10 каменю → 🟢1', {stone: 10}, () => give('em', 1)], ['5 заліза → 🟢2', {iron: 5}, () => give('em', 2)], ['1 діамант → 🟢5', {dia: 1}, () => give('em', 5)], ['🟢3 → 200 монет', {em: 3}, () => bank.d += 200], ['🟢5 → 💎20 гемів', {em: 5}, () => bank.gm = (bank.gm || 0) + 20], ['🟢8 → 📦 скринька', {em: 8}, () => bank.chest = (bank.chest || 0) + 1], ['🟢4 → 30 дерева і 20 каменю', {em: 4}, () => {give('wood', 30); give('stone', 20)}]];
+function panel() {
+  let o = $('vgP'); const top = o ? o.scrollTop : 0; if (o) o.remove(); o = document.createElement('div'); o.id = 'vgP'; document.body.append(o);
+  const p = t => {const e = document.createElement('p'); e.textContent = t; o.append(e)}, b = (t, fn, off) => {const e = document.createElement('button'); e.type = 'button'; e.textContent = t; e.disabled = off; e.onclick = fn; o.append(e)};
+  b('✖ Закрити', () => o.remove());
+  p(Object.entries(R).map(([k, r]) => r[0] + ' ' + r[1] + ': ' + have(k)).join(' · '));
+  p('Щоб добувати, підійдіть до дерева чи каменю.');
+  b('🧭 Перейти в село', () => {s.x = VX; s.y = VY; o.remove()}); b('🏰 Повернутися до фортеці', () => {s.x = 800; s.y = 1110; o.remove()});
+  p('Торгівля з жителями');
+  const close = folk.some(v => Math.hypot(v.x - s.x, v.y - s.y) < 130);
+  if (close) for (const [name, cost, get] of TRADE) b(name, () => {if (!can(cost)) return; pay(cost); get(); keep(); panel()}, !can(cost)); else p('Підійдіть до жителя в селі.');
+  p('Будівництво (ставиться там, де ви стоїте)');
+  for (const k in HOME) b(HOME[k][0] + ' · ' + txt(HOME[k][1]), () => {if (!can(HOME[k][1]) || homes().length >= 200) return; pay(HOME[k][1]); homes().push([k, Math.round(s.x), Math.round(s.y - 40)]); keep(); panel()}, !can(HOME[k][1]));
+  b('⛏ Розібрати найближчу будівлю (ресурси повернуться)', () => {const i = homes().findIndex(h => Math.hypot(h[1] - s.x, h[2] - s.y + 40) < 80); if (i < 0) return; const [k] = homes().splice(i, 1)[0]; for (const [r, n] of Object.entries(HOME[k][1])) give(r, n); panel()});
+  o.scrollTop = top;
+}
+vgB.onclick = () => {vgB.blur(); panel()};
+setInterval(() => {vgB.style.display = run ? 'block' : 'none'; if (!run && $('vgP')) $('vgP').remove(); const L = {uk: '👥 Гра на 4 гравців', en: '👥 4-player game', hr: '👥 Igra za 4 igrača'}[lang]; if ($('m4B').textContent !== L) $('m4B').textContent = L}, 400);
 })();
 </script>
 </body>
