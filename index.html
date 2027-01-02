@@ -1386,7 +1386,7 @@
         let K = 1, OX = 0, OY = 0, net = null, msg = '', myCode = newCode();
         function newCode() {return 1000 + (Math.random() * 9000 | 0)}
         const CORN = [[-1900, -1300], [3600, -500], [-800, 3700], [2900, 2900]];
-        const LO = -2700, HI = 4300, SZ = 7000, DIR = 'slimeshooter-directory-v2'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
+        const LO = -6200, HI = 7800, SZ = 14000, DIR = 'slimeshooter-directory-v2'; let full = false, VW = 0, VH = 0, CX = 0, CY = 0;
         function size() {const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; c.width = r.width * d; c.height = r.height * d; VW = r.width; VH = r.height; W = H = 1600; x.setTransform(d, 0, 0, d, 0, 0)}
         function camera() {const p = s.hp <= 0 && s.f && s.f.hp > 0 ? s.f : s, f = (v, view) => view >= SZ ? LO + (SZ - view) / 2 : Math.max(LO, Math.min(HI - view, v - view / 2)); CX = f(p.x, VW); CY = f(p.y, VH)}
         const SPOTS = [[350, 350, 0], [1250, 350, 1], [800, 300, 1], [350, 1250, 1], [1250, 1250, 0], [800, 1300, 0], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], COL = ['#ff5a3c', '#4dff88'];
@@ -1704,10 +1704,10 @@
             x.save(); x.beginPath(); x.rect(ox, oy, m, m); x.clip(); x.drawImage(mapImg, ox, oy, m, m); if (s.hell === 2) {x.fillStyle = '#38b6e8b0'; x.fillRect(ox, oy, m, m)} if (s.hell === 1) {x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ff6448'; x.fillRect(ox, oy, m, m); x.globalCompositeOperation = 'source-over'} if (s.boss === 2 && s.hell < 4) circle(ox + (800 - LO) * k, oy + (800 - LO) * k, 5, '#b44dff');
             x.strokeStyle = '#e8ffd012'; x.lineWidth = 1; for (let i = 1; i < 4; i++) {x.beginPath(); x.moveTo(ox + m * i / 4, oy); x.lineTo(ox + m * i / 4, oy + m); x.moveTo(ox, oy + m * i / 4); x.lineTo(ox + m, oy + m * i / 4); x.stroke()}
             ox -= LO * k; oy -= LO * k; x.strokeStyle = '#555'; x.lineWidth = 2; for (const [a, b, w, hh] of WALLS) x.strokeRect(ox + a * k, oy + b * k, w * k, hh * k); x.fillStyle = s.gate.hp > 0 ? '#8a5a2b' : '#e8475f'; x.fillRect(ox + 750 * k, oy + (610 - E) * k - 1, 100 * k, 3);
-            XS.forEach(([a, b], i) => {x.fillStyle = XC[i % 4]; x.fillRect(ox + a * k - 3, oy + b * k - 3, 6, 6)});
+            XS.forEach(([a, b], i) => {x.fillStyle = XC[i % 4]; x.fillRect(ox + a * k - 1.5, oy + b * k - 1.5, 3, 3)});
             
-            TOMBS.forEach(([a, b], i) => {circle(ox + a * k, oy + b * k, 4, s.woke >> i & 1 ? '#555' : '#8b3fd1')});
-            SPOTS.forEach(([a, b, t], i) => {const px = ox + a * k, py = oy + b * k; x.fillStyle = (s.cd[i] || 0) <= s.t ? COL[t] : '#777'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(px, py - 5); x.lineTo(px + 4, py); x.lineTo(px, py + 5); x.lineTo(px - 4, py); x.closePath(); x.fill(); x.stroke()});
+            TOMBS.forEach(([a, b], i) => {circle(ox + a * k, oy + b * k, 2, s.woke >> i & 1 ? '#555' : '#8b3fd1')});
+            SPOTS.forEach(([a, b, t], i) => {const px = ox + a * k, py = oy + b * k; x.fillStyle = (s.cd[i] || 0) <= s.t ? COL[t] : '#777'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(px, py - 3); x.lineTo(px + 2, py); x.lineTo(px, py + 5); x.lineTo(px - 4, py); x.closePath(); x.fill(); x.stroke()});
             x.font = '12px sans-serif'; x.textAlign = 'center'; x.fillText('🏠', ox + s.dp[0] * k, oy + s.dp[1] * k + 4);
             for (const e of s.sl) {circle(ox + e.x * k, oy + e.y * k, 2.5, '#200a'); circle(ox + e.x * k, oy + e.y * k, 1.7, `hsl(${e.hue} 80% 60%)`)}
             x.strokeStyle = '#fff8'; x.strokeRect(ox + CX * k, oy + CY * k, VW * k, VH * k);
@@ -1840,8 +1840,8 @@
         function circle(a, b, r, col) {x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill()}
         function oval(a, b, rx, ry, col) {x.fillStyle = col; x.beginPath(); x.ellipse(a, b, rx, ry, 0, 0, 7); x.fill()}
         function burst(a, b, hue, n) {while (n--) {const g = Math.random() * 7, v = 40 + Math.random() * 160; s.fx.push({x: a, y: b, vx: Math.cos(g) * v, vy: Math.sin(g) * v, r: 1.5 + Math.random() * 3, hue, life: .3 + Math.random() * .4})} }
-        const decor = Array.from({length: 15000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
-        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 7000 - 2700, b = d.y * 7000 - 2700; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
+        const decor = Array.from({length: 30000}, (_, i) => ({x: Math.random(), y: Math.random(), r: Math.random(), k: i < 60 ? 0 : i < 170 ? 1 : 2}));
+        decor.forEach((d, i) => {if (i % 90 === 7) {const a = d.x * 14000 - 6200, b = d.y * 14000 - 6200; if (!(a > 450 && a < 1150 && b > 450 && b < 1150)) d.b = 1 + (i % 3)} });
         function building(a, b, t) {
             oval(a + 8, b + 14, 52, 18, '#0004'); if (t === 1) {x.fillStyle = '#b9bcb2'; x.fillRect(a - 22, b - 70, 44, 84); x.fillStyle = '#8f9389'; for (let i = -22; i < 22; i += 16)x.fillRect(a + i, b - 80, 10, 12); x.fillStyle = '#3a2a1a'; x.fillRect(a - 8, b - 6, 16, 20)}
             else if (t === 2) {x.fillStyle = '#d9a86c'; x.fillRect(a - 34, b - 28, 68, 42); x.fillStyle = '#b4483a'; x.beginPath(); x.moveTo(a - 44, b - 28); x.lineTo(a, b - 62); x.lineTo(a + 44, b - 28); x.fill(); x.fillStyle = '#5a3a20'; x.fillRect(a - 9, b - 12, 18, 26)}
@@ -1850,7 +1850,7 @@
         function ground() {
             const g = x.createRadialGradient(800, 800, 20, 800, 800, SZ * .75); g.addColorStop(0, '#e4f7ae'); g.addColorStop(1, '#a5d477'); x.fillStyle = g; x.fillRect(LO, LO, SZ, SZ);
             for (const d of decor) {
-                const a = d.x * SZ + LO, b = d.y * SZ + LO; if (!full && (a < CX - 90 || a > CX + VW + 90 || b < CY - 90 || b > CY + VH + 110)) continue; if (d.b) {building(a, b, d.b); continue}
+                const a = d.x * SZ + LO, b = d.y * SZ + LO; if (!full && (a < CX - 90 || a > CX + VW + 90 || b < CY - 90 || b > CY + VH + 110)) continue; if (d.b) continue;
                 if (d.k == 0) {oval(a, b, 30 + d.r * 40, 14 + d.r * 18, '#6fd0ee'); oval(a - 6, b - 3, 14 + d.r * 18, 4 + d.r * 5, '#ffffff66')}
                 else if (d.k == 1) {oval(a + 2, b + 3, 5 + d.r * 7, 3 + d.r * 5, '#0006'); oval(a, b, 5 + d.r * 7, 3 + d.r * 5, '#cfd3c8')}
                 else {x.strokeStyle = d.r > .5 ? '#6fae3a' : '#4f9430'; x.lineWidth = 1; x.beginPath(); x.moveTo(a - 3, b - 5 - d.r * 4); x.lineTo(a, b); x.lineTo(a + 3, b - 7); x.stroke()}
@@ -3014,6 +3014,173 @@ function hub() {
   rows.sort((u, v) => v[1] - u[1]).forEach((r, i) => p((['🥇', '🥈', '🥉'][i] || i + 1 + '.') + ' ' + r[0] + ': ' + r[1] + ' · рівень ' + r[2]));
 }
 const hb = btn($('menu'), '🏆 Прогрес і карти', hub); hb.id = 'fxB';
+})();
+</script>
+<style>
+body.m4on *{visibility:hidden!important}body.m4on .m4keep,body.m4on #m4bar,body.m4on #m4bar *{visibility:visible!important}
+#m4B{font:bold 15px sans-serif;padding:12px;border-radius:12px;border:2px solid #fff4;background:#157a3d;color:#fff;margin:6px}
+#m4{position:fixed;inset:0;z-index:57;background:#0b1020f5;color:#fff;font:bold 15px sans-serif;text-align:center;padding:60px 16px}
+#m4 button,#m4 input{font:inherit;display:block;width:100%;max-width:300px;box-sizing:border-box;margin:8px auto;padding:12px;border-radius:12px;border:2px solid #fff4;background:#1b2745;color:#fff}
+#m4bar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:58;display:flex;justify-content:space-between;color:#fff;font:bold 14px sans-serif;text-shadow:0 1px 4px #000}
+#m4bar button{font:inherit;padding:8px 12px;border-radius:10px;border:0;background:#b3263a;color:#fff}
+</style>
+<script>
+(() => {
+let G = null;
+const el_ = (tag, t, box) => {const e = document.createElement(tag); if (t) e.textContent = t; if (box) box.append(e); return e};
+const num = (v, d = 0) => Number.isFinite(+v) ? +v : d;
+const safe = c => c.open && !(c.dataChannel && c.dataChannel.bufferedAmount > 65536);
+const who = () => ({n: (typeof me !== 'undefined' && me && accs[me] ? accs[me].n : 'Гравець'), sk: bank.sk, w: bank.w || 0});
+const player = (id, n, sk, w) => ({id, n: String(n).slice(0, 12), sk: SKINS[sk] ? sk : 0, w: WEAPONS[w] ? w : 0, x: 800, y: 1110, ang: 0, hp: 100, cool: 0, dead: 0, r: 0, fire: null, seen: Date.now(), flash: 0});
+function quit(msg) {
+  if (!G) return; const g = G; for (const c of g.conns) if (c.open) c.send({bye: 1}); G = null; fvf = null; document.body.classList.remove('m4on'); setTimeout(() => g.peer.destroy(), 300); g.bar.remove(); run = false; keys = {}; mouse.down = false; touch = null; reset(); $('over').style.display = 'flex'; $('menu').hidden = false;
+  if (msg) lobby4(msg);
+}
+function begin4(peer, host, code) {
+  leave(); reset(); run = false; $('menu').hidden = true; $('over').style.display = 'none'; const o = $('m4'); if (o) o.remove();
+  const bar = el_('div', '', document.body); bar.id = 'm4bar'; const info = el_('span', '', bar); el_('button', '✖ Вийти', bar).onclick = () => quit();
+  G = {peer, host, code, bar, info, id: peer.id, conns: [], pl: {}, m: [], b: [], k: 0, paid: 0, wave: 1, tick: 0, spawn: 0, heard: Date.now(), nid: 1, r: 0};
+  if (host) G.pl[G.id] = player(G.id, who().n, who().sk, who().w);
+  fvf = frame; c.classList.add('m4keep'); document.body.classList.add('m4on');
+}
+function lobby4(msg) {
+  let o = $('m4'); if (o) o.remove(); o = el_('div', '', document.body); o.id = 'm4';
+  el_('h2', '👥 Гра на 4 гравців', o); el_('p', msg || 'Один створює гру, інші вводять його код.', o);
+  const make = el_('button', 'Створити гру', o), inp = el_('input', '', o), join = el_('button', 'Приєднатися', o); inp.placeholder = 'Код'; inp.maxLength = 4; inp.onkeydown = e => e.stopPropagation();
+  el_('button', '← Назад', o).onclick = () => o.remove();
+  const go = (host, code) => {
+    if (!window.Peer) return lobby4('Немає з’єднання. Відкрийте гру з файлу в браузері з інтернетом.');
+    make.disabled = join.disabled = true; let done = false;
+    const peer = host ? new Peer('slime4-v1-' + code) : new Peer(), fail = t => {if (done) return; done = true; peer.destroy(); lobby4(t)};
+    peer.on('error', () => {if (G && G.peer === peer) {if (!G.host) quit('Зв’язок втрачено.')} else fail(host ? 'Не вдалося створити гру.' : 'Гру з таким кодом не знайдено.')});
+    setTimeout(() => {if (!done) fail('Не вдалося з’єднатися.')}, 10000);
+    peer.on('open', () => {
+      if (done) return;
+      if (host) {done = true; begin4(peer, true, code); peer.on('connection', accept); return}
+      const c = peer.connect('slime4-v1-' + code, {reliable: false, serialization: 'json'});
+      c.on('open', () => {if (done) return; done = true; begin4(peer, false, code); G.conns = [c]});
+      c.on('data', d => G && G.peer === peer && d && receive(d)); c.on('close', () => {if (G && G.peer === peer) quit('Хост вийшов із гри.')});
+    });
+  };
+  make.onclick = () => go(true, String(1000 + Math.random() * 9000 | 0)); join.onclick = () => /^\d{4}$/.test(inp.value) && go(false, inp.value);
+}
+function accept(c) {
+  const drop = () => {if (!G) return; delete G.pl[c.peer]; G.conns = G.conns.filter(o => o !== c)};
+  c.on('open', () => {if (!G || G.conns.length >= 3) {c.send({full: 1}); setTimeout(() => c.close(), 500); return} G.conns.push(c)});
+  c.on('data', d => {if (!G || !d || !G.conns.includes(c)) return; if (d.bye) return drop();
+    const p = G.pl[c.peer] || (G.pl[c.peer] = player(c.peer, d.n, d.sk, d.w));
+    if (d.r === p.r && p.hp > 0) {p.x = clampX(num(d.x, p.x)); p.y = clampY(num(d.y, p.y))}
+    p.ang = num(d.a); p.fire = d.f === null ? null : num(d.f, null); p.seen = Date.now()});
+  c.on('close', drop); c.drop = drop;
+}
+function receive(d) {
+  if (d.bye) return quit('Хост вийшов із гри.'); if (d.full) return quit('У грі вже 4 гравці.');
+  G.heard = Date.now(); const old = G.pl, pl = {};
+  for (const a of d.p) {const [id, X, Y, ang, hp, sk, w, n, r] = a, p = old[id] || player(id, n, sk, w); p.tx = X; p.ty = Y; p.hp = hp;
+    if (id === G.id) {if (r !== G.r) {G.r = r; s.x = X; s.y = Y} s.hp = hp} else {p.ang = ang; if (!old[id]) {p.x = X; p.y = Y}} pl[id] = p}
+  G.pl = pl; const was = new Map(G.m.map(e => [e.id, e]));
+  G.m = d.m.map(([id, X, Y, hp, max, hue]) => {const e = was.get(id) || {id, x: X, y: Y, ph: id, hit: 0}; Object.assign(e, {tx: X, ty: Y, hp, max, hue}); return e});
+  G.b = d.b.map(([X, Y, vx, vy]) => ({x: X, y: Y, vx, vy})); G.k = d.k; G.wave = d.wv;
+}
+const near = (list, p) => list.reduce((best, o) => !best || Math.hypot(o.x - p.x, o.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? o : best, null);
+function simulate(dt) {
+  const all = Object.values(G.pl), alive = all.filter(p => p.hp > 0);
+  for (const c of [...G.conns]) {const p = G.pl[c.peer]; if (p && Date.now() - p.seen > 6000) {c.drop(); c.close()}}
+  G.wave = 1 + (G.k / 20 | 0);
+  if ((G.spawn -= dt) <= 0 && alive.length && G.m.length < 12 + all.length * 8) {
+    const t = alive[Math.random() * alive.length | 0], a = Math.random() * 7, hp = 20 + G.wave * 10;
+    G.m.push({id: G.nid++, x: clampX(t.x + Math.cos(a) * 420), y: clampY(t.y + Math.sin(a) * 420), hp, max: hp, hue: [110, 195, 12, 275][G.wave % 4], ph: G.nid, hit: 0});
+    G.spawn = Math.max(.25, 1.3 / all.length - G.wave * .03);
+  }
+  for (const p of all) {
+    p.cool -= dt;
+    if (p.hp <= 0) {if ((p.dead += dt) > 5 && alive.length) {p.hp = 100; p.x = 800; p.y = 1110; p.r++; p.dead = 0; if (p.id === G.id) {s.x = p.x; s.y = p.y}} continue}
+    if (p.fire !== null && p.cool <= 0) {const w = WEAPONS[p.w]; p.cool = w.cd; for (let i = 0; i < w.n; i++) {const a = p.fire + (i - (w.n - 1) / 2) * .13; G.b.push({x: p.x, y: p.y, vx: Math.cos(a) * w.v, vy: Math.sin(a) * w.v, dmg: 10 * w.m, life: 1})}}
+  }
+  if (all.length && !alive.length) {G.m = []; G.k = 0; for (const p of all) {p.hp = 100; p.x = 800; p.y = 1110; p.r++; p.dead = 0} s.x = 800; s.y = 1110}
+  for (const e of G.m) {const t = near(alive, e); e.hit -= dt; if (!t) continue; const d = Math.hypot(t.x - e.x, t.y - e.y) || 1;
+    if (d > 26) {e.x += (t.x - e.x) / d * 60 * dt; e.y += (t.y - e.y) / d * 60 * dt} else if (e.hit <= 0) {t.hp -= 5 + G.wave; e.hit = .8}}
+  for (const b of G.b) {b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; const e = G.m.find(e => e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < 20); if (e && b.life > 0) {e.hp -= b.dmg; b.life = 0; if (e.hp <= 0) G.k++}}
+  G.b = G.b.filter(b => b.life > 0).slice(-150); G.m = G.m.filter(e => e.hp > 0);
+}
+function frame(dt) {
+  const g = G; control(dt);
+  const mine = g.pl[g.id], t = near(g.m.filter(e => Math.hypot(e.x - s.x, e.y - s.y) < 380), s);
+  const manual = mouse.down, aim = manual ? s.ang : t && s.hp > 0 ? Math.atan2(t.y - s.y, t.x - s.x) : null;
+  if (aim !== null) s.ang = aim;
+  if (g.host) {Object.assign(mine, {x: s.x, y: s.y, ang: s.ang, fire: aim}); simulate(dt); s.hp = mine.hp}
+  else {
+    for (const o of [...Object.values(g.pl), ...g.m]) if (o.id !== g.id) {const k = Math.min(1, dt * 12); o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k}
+    for (const b of g.b) {b.x += b.vx * dt; b.y += b.vy * dt}
+    if (Date.now() - g.heard > 10000) return quit('Хост не відповідає.');
+  }
+  if ((g.tick -= dt) <= 0) {g.tick = .05;
+    if (g.host) {const r = Math.round, d = {p: Object.values(g.pl).map(p => [p.id, r(p.x), r(p.y), +p.ang.toFixed(2), r(p.hp), p.sk, p.w, p.n, p.r]), m: g.m.map(e => [e.id, r(e.x), r(e.y), r(e.hp), e.max, e.hue]), b: g.b.map(b => [r(b.x), r(b.y), r(b.vx), r(b.vy)]), k: g.k, wv: g.wave}; for (const c of g.conns) if (safe(c)) c.send(d)}
+    else if (safe(g.conns[0])) g.conns[0].send({...who(), x: s.x, y: s.y, a: s.ang, f: aim, r: g.r})}
+  if (g.k < g.paid) g.paid = g.k; while (g.k - g.paid >= 3) {g.paid += 3; bank.d++; keep()}
+  camera(); x.save(); x.translate(-CX, -CY); ground(); textures(); fort(); stones();
+  x.lineWidth = 4; x.strokeStyle = '#ffd36b'; for (const b of g.b) {x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * .025, b.y - b.vy * .025); x.stroke()}
+  for (const e of g.m) {e.ph += dt * 6; slime(e)}
+  x.textAlign = 'center'; x.font = 'bold 13px sans-serif';
+  for (const p of Object.values(g.pl)) {const o = p.id === g.id ? s : p; hero(o); x.fillStyle = '#fff'; x.fillText(p.n, o.x, o.y - 32); x.fillStyle = '#000a'; x.fillRect(o.x - 20, o.y - 27, 40, 5); x.fillStyle = '#4dff88'; x.fillRect(o.x - 20, o.y - 27, 40 * Math.max(0, o.hp) / 100, 5)}
+  x.restore();
+  g.info.textContent = 'Код ' + g.code + ' · 👥 ' + Object.keys(g.pl).length + '/4 · хвиля ' + g.wave + ' · ' + g.k + ' вбито' + (s.hp <= 0 ? ' · відродження…' : '');
+}
+const b = el_('button', '👥 Гра на 4 гравців', $('menu')); b.id = 'm4B'; b.type = 'button'; b.onclick = () => lobby4();
+})();
+</script>
+<style>
+#bd{position:fixed;left:8px;top:calc(140px + env(safe-area-inset-top,0px));z-index:9;display:none;max-width:170px}
+#bd button{display:block;margin:4px 0;padding:8px 10px;border-radius:12px;border:2px solid #fff6;background:#5a3d0a;color:#fff;font:bold 13px sans-serif}
+</style>
+<div id="bd"></div>
+<script>
+(() => {
+// houses are drawn after the grass, and smaller
+const tx = textures; textures = function () {tx(); for (const d of decor) {if (!d.b) continue; const a = d.x * SZ + LO, b = d.y * SZ + LO; if (a < CX - 90 || a > CX + VW + 90 || b < CY - 90 || b > CY + VH + 110) continue; x.save(); x.translate(a, b); x.scale(.65, .65); building(0, 0, d.b); x.restore()}};
+// building for killed slimes
+const COST = {wall: 30, gun: 100}, box = $('bd'), list = () => bank.bl || (bank.bl = []), free = () => (bank.tk || 0) - (bank.bs || 0);
+let openB = false, note = '';
+const btn = (t, fn) => {const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => {b.blur(); fn(); paint()}; box.append(b)};
+function place(k) {
+  const px = clampX(s.x + Math.cos(s.ang) * 55), py = clampY(s.y + Math.sin(s.ang) * 55);
+  if (free() < COST[k]) return note = 'Бракує вбитих слаймів';
+  if (list().length >= 60 || list().some(o => Math.hypot(o[1] - px, o[2] - py) < 34)) return note = 'Тут не можна';
+  list().push([k, Math.round(px), Math.round(py)]); bank.bs = (bank.bs || 0) + COST[k]; keep(); note = '';
+}
+function remove() {
+  const i = list().findIndex(o => Math.hypot(o[1] - s.x, o[2] - s.y) < 90); if (i < 0) return note = 'Підійдіть ближче';
+  const [k] = list().splice(i, 1)[0]; bank.bs -= COST[k]; keep(); note = '+' + COST[k] + ' повернуто';
+}
+let last = '';
+function paint() {
+  const key_ = [openB, note, openB && free()].join(); if (key_ === last) return; last = key_; box.textContent = '';
+  btn(openB ? '✖ Закрити' : '🔨 Будувати', () => {openB = !openB; note = ''});
+  if (!openB) return;
+  btn('🧱 Стіна · ' + COST.wall, () => place('wall')); btn('💣 Гранатомет · ' + COST.gun, () => place('gun')); btn('⛏ Зламати', remove);
+  btn('Є слаймів: ' + free() + (note ? ' · ' + note : ''), () => { });
+}
+setInterval(() => {box.style.display = run && !fvf && (!net || net.host) ? 'block' : 'none'; paint()}, 300);
+const cd = new WeakMap(), up = update;
+update = function (dt) {
+  up(dt); if (net && !net.host) return;
+  for (const o of list()) {
+    const [k, a, b] = o;
+    for (const e of s.sl) {const d = Math.hypot(e.x - a, e.y - b), r = e.big ? 55 : 30; if (d < r && d > 0) {e.x = a + (e.x - a) / d * r; e.y = b + (e.y - b) / d * r}}
+    if (k !== 'gun') continue; const left = (cd.get(o) || 0) - dt; cd.set(o, left); if (left > 0) continue;
+    const t = s.sl.find(e => e.hp > 0 && Math.hypot(e.x - a, e.y - b) < 320); if (!t) continue; cd.set(o, 1.5); burst(t.x, t.y, 25, 25); sfx(160, 40, .2, 'sawtooth', .15);
+    for (const e of s.sl) if (e.hp > 0 && Math.hypot(e.x - t.x, e.y - t.y) < 70) s.b.push({x: e.x, y: e.y, vx: 0, vy: .01, dmg: 60, own: 0});
+  }
+};
+const dr = draw; draw = function () {
+  dr(); x.save(); x.translate(-CX, -CY);
+  for (const [k, a, b] of list()) {
+    x.fillStyle = '#0005'; x.fillRect(a - 16, b - 8, 36, 28);
+    if (k === 'wall') {x.fillStyle = '#8d9098'; x.fillRect(a - 18, b - 18, 36, 32); x.strokeStyle = '#4b4e57'; x.lineWidth = 2; x.strokeRect(a - 18, b - 18, 36, 32); x.strokeRect(a - 18, b - 2, 36, .1)}
+    else {circle(a, b, 16, '#39452f'); x.fillStyle = '#1c2118'; x.fillRect(a - 5, b - 28, 10, 28); circle(a, b, 7, '#ff9a2e')}
+  }
+  x.restore();
+};
 })();
 </script>
 </body>
