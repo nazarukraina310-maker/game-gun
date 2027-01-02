@@ -3284,7 +3284,9 @@ $('qB').onclick = () => {$('quests').hidden = true; menuTexts(); $('skins').hidd
 <div id="lf"></div>
 <script>
 (() => {
-const R = {wood: ['🪵', 'Дерево', '#8a5a2b'], stone: ['🪨', 'Камінь', '#8d9098'], iron: ['⚙️', 'Залізо', '#c9d2dc'], gold: ['🟡', 'Золото', '#ffc928'], dia: ['💎', 'Діаманти', '#63e6ff'], ruby: ['🔴', 'Рубіни', '#ff3b63'], em: ['🟢', 'Смарагди', '#25d366']};
+const R = {wood: ['🪵', 'Дерево', '#8a5a2b'], stone: ['🪨', 'Камінь', '#8d9098'], iron: ['⚙️', 'Залізо', '#c9d2dc'], gold: ['🟡', 'Золото', '#ffc928'], dia: ['💎', 'Діаманти', '#63e6ff'], ruby: ['🔴', 'Рубіни', '#ff3b63'], em: ['🟢', 'Смарагди', '#25d366'], plank: ['🟫', 'Дошки', '#b8864b'], stick: ['🥢', 'Палки', '#c99a5b'], myth: ['🔷', 'Міфрил', '#5f8dff'], obs: ['⬛', 'Обсидіан', '#2a1440'], ame: ['🟣', 'Аметист', '#b266ff'], sun: ['🔶', 'Сонячний камінь', '#ff8a1a']};
+const ARMOR = [['🛡 Залізна броня', {iron: 30}, .25, '#c9d2dc'], ['🛡 Золота броня', {gold: 30}, .35, '#ffc928'], ['🛡 Алмазна броня', {dia: 30, iron: 10, gold: 10}, .5, '#63e6ff'], ['🛡 Міфрилова (світ 1)', {myth: 30}, .58, '#5f8dff'], ['🛡 Обсидіанова (світ 2)', {obs: 30}, .64, '#6a3aa0'], ['🛡 Аметистова (світ 3)', {ame: 30}, .7, '#b266ff'], ['🛡 Сонячна (світ 4)', {sun: 30}, .76, '#ff8a1a']];
+window.armor = () => ARMOR[bank.arm ?? -1];
 const HOME = {hut: ['🛖 Хатина', {wood: 15}], house: ['🏠 Будинок', {wood: 30, stone: 20}], castle: ['🏰 Замок', {stone: 100, iron: 30, gold: 10}], farm: ['🌾 Ферма (лікує)', {wood: 20, stone: 5}], mine: ['⛏ Шахта (дає камінь і залізо)', {wood: 40, stone: 30}], fence: ['🪵 Паркан', {wood: 4}], lamp: ['🏮 Ліхтар', {iron: 2, wood: 2}], well: ['⛲ Колодязь', {stone: 25}], statue: ['🗿 Статуя з самоцвітів', {dia: 5, ruby: 5, gold: 10}]};
 const VX = 800, VY = 3200;
 const res = () => bank.res || (bank.res = {}), homes = () => bank.homes || (bank.homes = []), have = k => res()[k] || 0, give = (k, n) => {res()[k] = have(k) + n; keep()};
@@ -3293,6 +3295,7 @@ let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const nodes = [];
 for (let i = 0; i < 2600; i++) {const q = rnd(), k = q < .34 ? 'wood' : q < .6 ? 'stone' : q < .74 ? 'iron' : q < .84 ? 'gold' : q < .9 ? 'em' : q < .95 ? 'ruby' : 'dia', near = i < 160, a = rnd() * 7, d = near ? 380 + rnd() * 1100 : 0;
   nodes.push({k, x: near ? VX + Math.cos(a) * d : LO + 200 + rnd() * (SZ - 400), y: near ? VY + Math.sin(a) * d : LO + 200 + rnd() * (SZ - 400), hp: 6, back: 0})}
+CORN.slice(0, 4).forEach(([cx_, cy_], w) => {for (let i = 0; i < 30; i++) {const a = rnd() * 7, d = 90 + rnd() * 330; nodes.push({k: ['myth', 'obs', 'ame', 'sun'][w], x: cx_ + Math.cos(a) * d, y: cy_ + Math.sin(a) * d, hp: 6, back: 0})}});
 const folk = Array.from({length: 14}, (_, i) => ({x: VX + rnd() * 500 - 250, y: VY + rnd() * 360 - 180, tx: VX, ty: VY, f: ['👨‍🌾', '👩‍🌾', '🧙', '👷', '👩‍🍳', '🧑‍🔧', '👵'][i % 7]}));
 const seen = (a, b) => a > CX - 120 && a < CX + VW + 120 && b > CY - 120 && b < CY + VH + 140;
 let last = Date.now();
@@ -3307,17 +3310,24 @@ const tx = textures; textures = function () {
     if (seen(v.x, v.y)) {x.font = '28px sans-serif'; x.fillStyle = '#000'; x.fillText(v.f, v.x, v.y)}}
   x.restore();
 };
-// mining, farms and mines
+// mining: click or tap a tree or a rock next to you
+let hitAt = 0;
+c.addEventListener('pointerdown', e => {
+  if (!run || paused || !s || s.hp <= 0 || Date.now() - hitAt < 250) return;
+  const q = c.getBoundingClientRect(), a = CX + (e.clientX - q.left) * VW / q.width, b = CY + (e.clientY - q.top) * VH / q.height;
+  const n = nodes.find(n => n.back < Date.now() && Math.hypot(n.x - a, n.y - (n.k === 'wood' ? 12 : 0) - b) < 36); if (!n || Math.hypot(n.x - s.x, n.y - s.y) > 150) return;
+  hitAt = Date.now(); if (n.k !== 'wood' && !bank.pick) return line('⛏', 'Спочатку зробіть кайло');
+  give(n.k, 1); sfx(220, 100, .1, 'square', .15); burst(n.x, n.y - 10, n.k === 'wood' ? 30 : 220, 8); line(R[n.k][0], '+1 ' + R[n.k][1]); if (--n.hp <= 0) {n.hp = 6; n.back = Date.now() + 60000}
+});
+// farms and mines
 let tick = 0;
 setInterval(() => {
   if (!run || paused || !s || s.hp <= 0) return; tick++;
-  const n = nodes.find(n => n.back < Date.now() && Math.hypot(n.x - s.x, n.y - s.y) < 55);
-  if (n) {give(n.k, 1); sfx(220, 120, .08, 'square', .1); line(R[n.k][0], '+1 ' + R[n.k][1]); if (--n.hp <= 0) {n.hp = 6; n.back = Date.now() + 60000}}
   for (const [k, p, q] of homes()) if (k === 'farm' && Math.hypot(p - s.x, q - s.y) < 80) s.hp = Math.min(s.max, s.hp + 4);
   if (tick % 25 === 0) {const m = homes().filter(h => h[0] === 'mine').length; if (m) {give('stone', m); give('iron', Math.ceil(m / 2))}}
 }, 600);
 // panel: bag, building, trading
-const open_ = $('lf'), vgB = document.createElement('button'); vgB.id = 'vgB'; vgB.type = 'button'; vgB.textContent = '🎒 Село'; open_.append($('vc'), $('bd'), vgB);
+const open_ = $('lf'), vgB = document.createElement('button'); vgB.id = 'vgB'; vgB.type = 'button'; vgB.textContent = '🎒 Інвентар і село'; window.openBag = panel; window.bagItems = () => [...(bank.pick ? [['⛏', '']] : []), ...(bank.bench ? [['🧰', '']] : []), ...Object.entries(R).filter(([k]) => have(k)).map(([k, r]) => [r[0], have(k)])]; open_.append($('vc'), $('bd'), vgB);
 const can = cost => Object.entries(cost).every(([k, n]) => have(k) >= n), pay = cost => {for (const k in cost) give(k, -cost[k])}, txt = cost => Object.entries(cost).map(([k, n]) => R[k][0] + n).join(' ');
 const TRADE = [['10 дерева → 🟢1', {wood: 10}, () => give('em', 1)], ['10 каменю → 🟢1', {stone: 10}, () => give('em', 1)], ['5 заліза → 🟢2', {iron: 5}, () => give('em', 2)], ['1 діамант → 🟢5', {dia: 1}, () => give('em', 5)], ['🟢3 → 200 монет', {em: 3}, () => bank.d += 200], ['🟢5 → 💎20 гемів', {em: 5}, () => bank.gm = (bank.gm || 0) + 20], ['🟢8 → 📦 скринька', {em: 8}, () => bank.chest = (bank.chest || 0) + 1], ['🟢4 → 30 дерева і 20 каменю', {em: 4}, () => {give('wood', 30); give('stone', 20)}]];
 function panel() {
@@ -3327,6 +3337,12 @@ function panel() {
   p(Object.entries(R).map(([k, r]) => r[0] + ' ' + r[1] + ': ' + have(k)).join(' · '));
   p('Щоб добувати, підійдіть до дерева чи каменю.');
   b('🧭 Перейти в село', () => {s.x = VX; s.y = VY; o.remove()}); b('🏰 Повернутися до фортеці', () => {s.x = 800; s.y = 1110; o.remove()});
+  p('Крафт');
+  const make = (name, cost, fn, done, needBench) => b(name + ' · ' + txt(cost) + (done ? ' ✅' : needBench && !bank.bench ? ' (потрібен верстак)' : ''), () => {if (!can(cost)) return; pay(cost); fn(); keep(); panel()}, done || !can(cost) || needBench && !bank.bench);
+  make('🟫 4 дошки', {wood: 1}, () => give('plank', 4)); make('🧰 Верстак', {plank: 4}, () => bank.bench = true, bank.bench); make('🥢 4 палки', {plank: 2}, () => give('stick', 4), false, true);
+  make('⛏ Кайло', {plank: 3, stick: 2}, () => bank.pick = true, bank.pick, true); make('🔫 20 куль', {iron: 1}, () => bank.ammo = (bank.ammo ?? 120) + 20);
+  p('Броня (менше урону)');
+  ARMOR.forEach(([name, cost, cut], i) => make(name + ' −' + Math.round(cut * 100) + '%', cost, () => bank.arm = Math.max(bank.arm ?? -1, i), (bank.arm ?? -1) >= i, true));
   p('Торгівля з жителями');
   const close = folk.some(v => Math.hypot(v.x - s.x, v.y - s.y) < 130);
   if (close) for (const [name, cost, get] of TRADE) b(name, () => {if (!can(cost)) return; pay(cost); get(); keep(); panel()}, !can(cost)); else p('Підійдіть до жителя в селі.');
@@ -3337,6 +3353,40 @@ function panel() {
 }
 vgB.onclick = () => {vgB.blur(); panel()};
 setInterval(() => {vgB.style.display = run ? 'block' : 'none'; if (!run && $('vgP')) $('vgP').remove(); const L = {uk: '👥 Гра на 4 гравців', en: '👥 4-player game', hr: '👥 Igra za 4 igrača'}[lang]; if ($('m4B').textContent !== L) $('m4B').textContent = L}, 400);
+})();
+</script>
+<style>#hb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:10;display:none;gap:3px;width:min(520px,98vw)}
+#hb button{flex:1;min-width:0;height:48px;padding:0;border-radius:8px;border:2px solid #fff5;background:#101830e0;color:#fff;font:bold 11px sans-serif;overflow:hidden}
+#hb button.on{border-color:#ffd23c;background:#6b4a00}#xt{bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}</style>
+<div id="hb"></div>
+<script>
+// hotbar: three pistols with ammo and seven item slots
+(() => {
+const P = [['Пістолет', 12, .3, 1], ['Швидкий', 24, .14, .7], ['Важкий', 6, .6, 3]], bar = $('hb'), mag = P.map(p => p[1]);
+let sel = 0, reload = 0;
+const slots = Array.from({length: 10}, (_, i) => {const b = document.createElement('button'); b.type = 'button'; b.onclick = () => {b.blur(); if (i < 3) {sel = sel === i ? -1 : i; reload = 0} else if (window.openBag) openBag(); paint()}; bar.append(b); return b});
+const ammo = () => bank.ammo ?? 120;
+function paint() {
+  bar.style.display = run && !fvf && (!net || net.host) ? 'flex' : 'none';
+  const items = window.bagItems ? bagItems() : [];
+  slots.forEach((b, i) => {const t = i < 3 ? '🔫 ' + P[i][0] + ' ' + mag[i] : items[i - 3] ? items[i - 3].join(' ') : ''; if (b.textContent.trim() !== t.trim()) b.textContent = t; b.classList.toggle('on', i === sel)});
+  slots[0].title = 'Куль у запасі: ' + ammo();
+  if (sel >= 0 && reload > 0) slots[sel].textContent = '⏳'; else if (sel >= 0) slots[sel].textContent = mag[sel] + '/' + ammo() + ' ' + P[sel][0];
+}
+setInterval(paint, 250);
+const up = update; update = function (dt) {
+  const hp = s.hp, st = s, p = P[sel], idx = bank.w || 0, orig = WEAPONS[idx], old = new Set(s.b);
+  if (p) WEAPONS[idx] = {...orig, cd: reload > 0 || !mag[sel] ? .5 : p[2], m: p[3], n: 1};
+  try {up(dt)} finally {WEAPONS[idx] = orig}
+  if (s !== st) return;
+  const a = window.armor && armor(); if (a && s.hp < hp && s.hp > 0) s.hp += (hp - s.hp) * a[2];
+  if (!p || (net && !net.host)) return;
+  const shots = s.b.filter(b => !old.has(b) && !b.own && Math.hypot(b.vx, b.vy) > 100);
+  if (shots.length) {if (reload > 0 || !mag[sel]) s.b = s.b.filter(b => !shots.includes(b)); else mag[sel]--}
+  if (!mag[sel] && reload <= 0 && ammo() > 0) {reload = 1.5; line('🔫', 'Перезарядка…')}
+  if (reload > 0 && (reload -= dt) <= 0) {const n = Math.min(p[1] - mag[sel], ammo()); mag[sel] += n; bank.ammo = ammo() - n; keep()}
+};
+const dr = draw; draw = function () {dr(); const a = window.armor && armor(); if (!a) return; x.save(); x.strokeStyle = a[3]; x.lineWidth = 4; x.beginPath(); x.arc(s.x - CX, s.y - CY, 22, 0, 7); x.stroke(); x.restore()};
 })();
 </script>
 </body>
